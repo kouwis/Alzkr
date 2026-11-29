@@ -25,15 +25,22 @@ import com.kouwis.alzkr.data.t
 
 enum class Align { Start, Center, End }
 
+/** How much larger the widgets' words are than their first design (which read too small and thin). */
+private const val TEXT = 1.18f
+
 /** Drawing helpers in dp, laid out in the reading direction (start = right in Arabic). */
 class Ink(val c: Canvas, val w: Float, val h: Float, val dp: Float, val k: Float, val rtl: Boolean, val s: WidgetStyle) {
-    private val bold: Typeface = if (rtl) AppFonts.naskhBoldTf else Typeface.create("sans-serif", Typeface.BOLD)
-    private val regular: Typeface = if (rtl) AppFonts.naskhTf else Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    // the phone's own font, heavy, so the widget reads at a glance (the Quran's verses keep the naskh: [quran])
+    private val bold: Typeface = if (android.os.Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.SANS_SERIF, 800, false) else Typeface.create("sans-serif", Typeface.BOLD)
+    private val regular: Typeface = if (android.os.Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.SANS_SERIF, 600, false) else Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    val quran: Typeface = AppFonts.naskhBoldTf
     val ink = s.ink.toArgb()
     val soft = s.soft.toArgb()
     val faint = s.faint.toArgb()
     val accent = s.accentColor.toArgb()
     fun px(v: Float) = v * dp * k
+    /** a text size: larger than the layout's measures, so the words are big and clear */
+    fun sp(v: Float) = px(v) * TEXT
 
     /** x of a box [width] wide placed [fromStart] px from the reading start. */
     fun xAt(fromStart: Float, width: Float) = if (rtl) w - fromStart - width else fromStart
@@ -44,17 +51,17 @@ class Ink(val c: Canvas, val w: Float, val h: Float, val dp: Float, val k: Float
      */
     fun text(
         s: String, left: Float, top: Float, width: Float, sizeSp: Float, color: Int,
-        bold: Boolean = true, align: Align = Align.Start, lines: Int = 1, fit: Boolean = true,
+        bold: Boolean = true, align: Align = Align.Start, lines: Int = 1, fit: Boolean = true, face: Typeface? = null,
     ): Float {
         if (s.isBlank() || width <= 0f) return 0f
         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = if (bold) this@Ink.bold else regular
+            typeface = face ?: if (bold) this@Ink.bold else regular
             this.color = color
-            textSize = px(sizeSp)
+            textSize = sp(sizeSp)
             // on a clear widget (the lock screen, a wallpaper) a soft shadow keeps the text readable
             if (this@Ink.s.bg == "clear" && !this@Ink.s.lightBg) setShadowLayer(px(4f), 0f, px(1f), 0x73000000)
         }
-        if (lines == 1 && fit) while (p.measureText(s) > width && p.textSize > px(sizeSp) * 0.55f) p.textSize *= 0.94f
+        if (lines == 1 && fit) while (p.measureText(s) > width && p.textSize > sp(sizeSp) * 0.55f) p.textSize *= 0.94f
         val al = when (align) { Align.Start -> Layout.Alignment.ALIGN_NORMAL; Align.Center -> Layout.Alignment.ALIGN_CENTER; Align.End -> Layout.Alignment.ALIGN_OPPOSITE }
         val layout = StaticLayout.Builder.obtain(s, 0, s.length, p, width.toInt().coerceAtLeast(1))
             .setAlignment(al)
@@ -68,7 +75,7 @@ class Ink(val c: Canvas, val w: Float, val h: Float, val dp: Float, val k: Float
 
     /** The height one line of this size takes. */
     fun lineH(sizeSp: Float, bold: Boolean = true): Float {
-        val p = TextPaint().apply { typeface = if (bold) this@Ink.bold else regular; textSize = px(sizeSp) }
+        val p = TextPaint().apply { typeface = if (bold) this@Ink.bold else regular; textSize = sp(sizeSp) }
         val f = p.fontMetrics
         return f.descent - f.ascent
     }
@@ -109,6 +116,7 @@ object WidgetRenderer {
 
     fun render(context: Context, kind: WidgetKind, s: WidgetStyle, d: WidgetSnapshot, wDp: Float, hDp: Float, density: Float): Bitmap {
         AppFonts.init(context)
+        WidgetStyles.night = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         // keep the picture small enough to send to the home screen
         val scale = minOf(density, 1000f / maxOf(wDp, 1f), 1000f / maxOf(hDp, 1f))
         val w = (wDp * scale).toInt().coerceAtLeast(8); val h = (hDp * scale).toInt().coerceAtLeast(8)
@@ -362,12 +370,12 @@ object WidgetRenderer {
         val head = lineH(12f) + px(4f)
         val foot = px(6f) + lineH(12f)
         val tmpH = run {
-            val p = TextPaint().apply { typeface = AppFonts.naskhBoldTf; textSize = px(19f) }
+            val p = TextPaint().apply { typeface = quran; textSize = sp(19f) }
             ArabicText.brackets("﴿ ${d.ayah} ﴾").let { b -> StaticLayout.Builder.obtain(b, 0, b.length, p, inner.toInt().coerceAtLeast(1)).setMaxLines(lines).build().height.toFloat() }
         }
         var y = ((h - head - tmpH - foot) / 2f).coerceAtLeast(pad * 0.5f)
         text(t("آية اليوم"), pad, y, inner, 12f, accent, align = Align.Center); y += head
-        y += text(ArabicText.brackets("﴿ ${d.ayah} ﴾"), pad, y, inner, 19f, ink, align = Align.Center, lines = lines, fit = false) + px(6f)
+        y += text(ArabicText.brackets("﴿ ${d.ayah} ﴾"), pad, y, inner, 19f, ink, align = Align.Center, lines = lines, fit = false, face = quran) + px(6f)
         text(dg(d.ayahRef), pad, y, inner, 12f, soft, bold = false, align = Align.Center)
     }
 
@@ -379,9 +387,9 @@ object WidgetRenderer {
         val inner = w - pad * 2
         val foot = px(DHIKR_FOOT_DP)
         val lines = if (h > px(170f)) 6 else 3
-        val p = TextPaint().apply { typeface = AppFonts.naskhBoldTf; textSize = px(18f) }
+        val p = TextPaint().apply { typeface = quran; textSize = sp(18f) }
         val th = StaticLayout.Builder.obtain(d.dhikr, 0, d.dhikr.length, p, inner.toInt().coerceAtLeast(1)).setMaxLines(lines).build().height.toFloat()
-        text(d.dhikr, pad, ((h - foot - th) / 2f).coerceAtLeast(pad * 0.5f), inner, 18f, ink, align = Align.Center, lines = lines, fit = false)
+        text(d.dhikr, pad, ((h - foot - th) / 2f).coerceAtLeast(pad * 0.5f), inner, 18f, ink, align = Align.Center, lines = lines, fit = false, face = quran)
         val label = t("ذكر آخر")
         val bw = px(96f); val bh = lineH(12f) + px(12f)
         round((w - bw) / 2f, h - foot + (foot - bh) / 2f - px(4f), bw, bh, bh / 2f, faint)
@@ -501,8 +509,8 @@ object WidgetRenderer {
         val pad = px(12f)
         val inner = w - pad * 2
         val txt = shortAdhkar[(java.time.LocalDate.now().dayOfYear * 24 + java.time.LocalTime.now().hour) % shortAdhkar.size]
-        val p = TextPaint().apply { typeface = AppFonts.naskhBoldTf; textSize = px(18f) }
+        val p = TextPaint().apply { typeface = quran; textSize = sp(18f) }
         val th = StaticLayout.Builder.obtain(txt, 0, txt.length, p, inner.toInt().coerceAtLeast(1)).setMaxLines(2).build().height.toFloat()
-        text(txt, pad, ((h - th) / 2f).coerceAtLeast(0f), inner, 18f, ink, align = Align.Center, lines = 2, fit = false)
+        text(txt, pad, ((h - th) / 2f).coerceAtLeast(0f), inner, 18f, ink, align = Align.Center, lines = 2, fit = false, face = quran)
     }
 }

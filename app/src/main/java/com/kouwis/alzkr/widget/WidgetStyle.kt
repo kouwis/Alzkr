@@ -75,6 +75,7 @@ class WidgetTheme(val id: String, val arName: String, val colors: List<Long>, va
 }
 
 val WidgetThemes = listOf(
+    WidgetTheme("auto", "حسب وضع الهاتف", emptyList()),
     WidgetTheme("glass", "زجاجي", emptyList()),
     WidgetTheme("smoke", "زجاج داكن", emptyList()),
     WidgetTheme("clear", "شفاف", emptyList()),
@@ -106,7 +107,7 @@ val WidgetAccents = listOf(
  */
 @Serializable
 data class WidgetStyle(
-    val bg: String = "glass",
+    val bg: String = "auto",
     val color: Long = 0xFF1E4E79,
     val opacity: Float = 0.9f,
     val image: String? = null,
@@ -126,6 +127,7 @@ data class WidgetStyle(
         "dark" -> true
         else -> when (bg) {
             "color" -> luminance(color) > 0.6f && opacity > 0.5f
+            "auto" -> !WidgetStyles.night
             else -> theme?.light == true
         }
     }
@@ -152,6 +154,25 @@ object WidgetStyles {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private fun sp(context: Context) = context.getSharedPreferences("widget_styles", Context.MODE_PRIVATE)
 
+    /** The phone is in dark mode (read when a widget is drawn): the «حسب وضع الهاتف» background follows it. */
+    @Volatile var night: Boolean = false
+
+    /**
+     * Once: the widgets on the old default glass (or dark glass) move to «حسب وضع الهاتف», white
+     * with black words in light mode and dark with white words in dark mode.
+     */
+    private fun migrate(context: Context) {
+        val s = sp(context)
+        if (s.getBoolean("migrated_auto", false)) return
+        val e = s.edit()
+        s.all.forEach { (k, v) ->
+            if (v is String) decode(v)?.takeIf { it.bg == "glass" || it.bg == "smoke" }?.let {
+                e.putString(k, json.encodeToString(WidgetStyle.serializer(), it.copy(bg = "auto", text = "auto")))
+            }
+        }
+        e.putBoolean("migrated_auto", true).apply()
+    }
+
     /** The style used while drawing a preview inside the app (no real widget id). */
     @Volatile var preview: WidgetStyle? = null
 
@@ -160,11 +181,12 @@ object WidgetStyles {
     /** A placed widget's own style, or the last one designed for its kind, or the default. */
     fun get(context: Context, appWidgetId: Int, kind: WidgetKind): WidgetStyle {
         if (appWidgetId <= 0) preview?.let { return it }
+        migrate(context)
         val s = sp(context)
         return decode(s.getString("id:$appWidgetId", null)) ?: decode(s.getString("kind:${kind.id}", null)) ?: WidgetStyle()
     }
 
-    fun forKind(context: Context, kind: WidgetKind): WidgetStyle = decode(sp(context).getString("kind:${kind.id}", null)) ?: defaultFor(kind)
+    fun forKind(context: Context, kind: WidgetKind): WidgetStyle = migrate(context).let { _ -> decode(sp(context).getString("kind:${kind.id}", null)) ?: defaultFor(kind) }
 
     /** A kind's own look: the lock-screen ones are clear with light text. */
     fun defaultFor(kind: WidgetKind): WidgetStyle = if (kind.lock) WidgetStyle(bg = "clear", text = "light") else WidgetStyle()
@@ -260,6 +282,10 @@ object WidgetStyles {
                 p.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(),
                     intArrayOf(base.copy(alpha = s.opacity).toArgb(), androidx.compose.ui.graphics.lerp(base, Color.Black, 0.25f).copy(alpha = s.opacity).toArgb()),
                     null, Shader.TileMode.CLAMP)
+                c.drawRect(rect, p)
+            }
+            s.bg == "auto" -> {
+                p.color = (if (night) Color(0xFF1C1C1E) else Color.White).toArgb()
                 c.drawRect(rect, p)
             }
             s.bg == "glass" || s.bg == "smoke" -> {

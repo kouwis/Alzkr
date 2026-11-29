@@ -146,6 +146,7 @@ fun WidgetDesigner(kind: WidgetKind, style: WidgetStyle, onChange: (WidgetStyle)
             ) {
                 WidgetThemes.forEach { th ->
                     Swatch(th.name, style.bg == th.id, when (th.id) {
+                        "auto" -> Brush.linearGradient(0.5f to Color.White, 0.5f to Color(0xFF1C1C1E))
                         "glass" -> Brush.linearGradient(listOf(Color(0x66FFFFFF), Color(0x22FFFFFF)))
                         "smoke" -> Brush.linearGradient(listOf(Color(0x88000000), Color(0x55000000)))
                         "clear" -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
