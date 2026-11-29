@@ -26,7 +26,7 @@ import com.kouwis.alzkr.data.t
 enum class Align { Start, Center, End }
 
 /** How much larger the widgets' words are than their first design (which read too small and thin). */
-private const val TEXT = 1.18f
+private const val TEXT = 1.08f
 
 /** Drawing helpers in dp, laid out in the reading direction (start = right in Arabic). */
 class Ink(val c: Canvas, val w: Float, val h: Float, val dp: Float, val k: Float, val rtl: Boolean, val s: WidgetStyle) {
@@ -253,7 +253,8 @@ object WidgetRenderer {
         val topY = pad * 0.9f
         val botY = h - pad * 0.9f - botH
         pair("${d.weekday}  ${dg(d.hijriDay.toString())} ${d.hijriMonth}", dg(d.place), pad, topY, inner, 16f, 12f, endColor = soft, ratio = 0.68f)
-        val midY = topY + topH + ((botY - topY - topH) - colH) / 2f
+        // a little below the middle: nearer the next prayer than the date
+        val midY = topY + topH + ((botY - topY - topH) - colH) * 0.62f
         columns(d, pad, inner, midY, 13f, 18f)
         pair("${d.headline}  ${dg(d.targetTime)}", dg(d.remaining), pad, botY, inner, 15f, 15f, startColor = accent)
     }
