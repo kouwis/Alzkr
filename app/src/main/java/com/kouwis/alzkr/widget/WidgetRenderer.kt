@@ -240,18 +240,22 @@ object WidgetRenderer {
         } else columns(d, pad, w - pad * 2, (h - block) / 2f, 12.5f, 17f)
     }
 
+    /**
+     * Three bands over the whole height: the day at the top edge, the next prayer at the bottom
+     * edge, and the times centred between them (no dividing line: the space parts them).
+     */
     private fun dateTimes(i: Ink, d: WidgetSnapshot) = with(i) {
         val pad = px(16f)
         val inner = w - pad * 2
-        val block = lineH(16f) + px(12f) + lineH(12.5f) + lineH(17f) + px(18f) + px(1f) + px(10f) + lineH(14f)
-        // the height to spare goes between the parts (not left empty under them)
-        val open = ((h - block - pad * 1.2f) / 3f).coerceIn(0f, px(14f))
-        var y = ((h - block - open * 3f) / 2f).coerceAtLeast(pad * 0.6f)
-        pair("${d.weekday}  ${dg(d.hijriDay.toString())} ${d.hijriMonth}", d.place, pad, y, inner, 16f, 12f, endColor = soft, ratio = 0.68f)
-        y += lineH(16f) + px(12f) + open
-        y += columns(d, pad, inner, y, 12.5f, 17f) + px(10f) + open
-        line(y, pad, inner); y += px(10f) + open
-        pair("${d.headline}  ${dg(d.targetTime)}", dg(d.remaining), pad, y, inner, 14f, 14f, startColor = accent)
+        val topH = lineH(16f)
+        val botH = lineH(15f)
+        val colH = lineH(13f) + lineH(18f) + px(8f)
+        val topY = pad * 0.9f
+        val botY = h - pad * 0.9f - botH
+        pair("${d.weekday}  ${dg(d.hijriDay.toString())} ${d.hijriMonth}", dg(d.place), pad, topY, inner, 16f, 12f, endColor = soft, ratio = 0.68f)
+        val midY = topY + topH + ((botY - topY - topH) - colH) / 2f
+        columns(d, pad, inner, midY, 13f, 18f)
+        pair("${d.headline}  ${dg(d.targetTime)}", dg(d.remaining), pad, botY, inner, 15f, 15f, startColor = accent)
     }
 
     private fun table(i: Ink, d: WidgetSnapshot) = with(i) {
