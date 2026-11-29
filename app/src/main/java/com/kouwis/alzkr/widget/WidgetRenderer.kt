@@ -114,9 +114,9 @@ object WidgetRenderer {
         return minOf(wDp / bw, hDp / bh).coerceIn(0.75f, 1.4f)
     }
 
-    fun render(context: Context, kind: WidgetKind, s: WidgetStyle, d: WidgetSnapshot, wDp: Float, hDp: Float, density: Float): Bitmap {
+    fun render(context: Context, kind: WidgetKind, s: WidgetStyle, d: WidgetSnapshot, wDp: Float, hDp: Float, density: Float, night: Boolean? = null): Bitmap {
         AppFonts.init(context)
-        WidgetStyles.night = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        WidgetStyles.night = night ?: ((context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES)
         // keep the picture small enough to send to the home screen
         val scale = minOf(density, 1000f / maxOf(wDp, 1f), 1000f / maxOf(hDp, 1f))
         val w = (wDp * scale).toInt().coerceAtLeast(8); val h = (hDp * scale).toInt().coerceAtLeast(8)
@@ -156,10 +156,14 @@ object WidgetRenderer {
     private class Stack(val i: Ink, val left: Float, val width: Float) {
         val items = mutableListOf<Triple<Float, Float, (Float) -> Unit>>() // gap before, height, draw(top)
         fun add(gap: Float, height: Float, draw: (Float) -> Unit) { items += Triple(gap, height, draw) }
+        /** Centred in the height; room to spare opens the lines apart a little (not all bunched in the middle). */
         fun drawCentered(top: Float, bottom: Float) {
             val total = items.sumOf { (it.first + it.second).toDouble() }.toFloat()
-            var y = top + ((bottom - top) - total).coerceAtLeast(0f) / 2f
-            items.forEach { (g, hh, f) -> y += g; f(y); y += hh }
+            val spare = ((bottom - top) - total).coerceAtLeast(0f)
+            val gaps = (items.size - 1).coerceAtLeast(1)
+            val open = minOf(spare * 0.5f / gaps, i.px(9f))
+            var y = top + (spare - open * (items.size - 1)) / 2f
+            items.forEachIndexed { n, (g, hh, f) -> y += g + if (n > 0) open else 0f; f(y); y += hh }
         }
     }
 
@@ -220,11 +224,11 @@ object WidgetRenderer {
         all.forEachIndexed { n, r ->
             val on = r.on
             val x = if (rtl) left + width - (n + 1) * cw else left + n * cw
-            if (on) round(x + px(2f), top - px(4f), cw - px(4f), lineH(nameSize) + lineH(timeSize) + px(10f), px(12f), faint)
+            if (on) round(x + px(2f), top - px(6f), cw - px(4f), lineH(nameSize) + lineH(timeSize) + px(16f), px(12f), faint)
             text(r.name, x, top, cw, nameSize, if (on) accent else soft, bold = on, align = Align.Center)
-            text(dg(r.time), x, top + lineH(nameSize) + px(1f), cw, timeSize, if (on) accent else ink, align = Align.Center)
+            text(dg(r.time), x, top + lineH(nameSize) + px(4f), cw, timeSize, if (on) accent else ink, align = Align.Center)
         }
-        return lineH(nameSize) + lineH(timeSize) + px(4f)
+        return lineH(nameSize) + lineH(timeSize) + px(8f)
     }
 
     private fun row(i: Ink, d: WidgetSnapshot) = with(i) {
@@ -239,12 +243,14 @@ object WidgetRenderer {
     private fun dateTimes(i: Ink, d: WidgetSnapshot) = with(i) {
         val pad = px(16f)
         val inner = w - pad * 2
-        val block = lineH(16f) + px(12f) + lineH(12.5f) + lineH(17f) + px(14f) + px(1f) + px(10f) + lineH(14f)
-        var y = ((h - block) / 2f).coerceAtLeast(pad * 0.6f)
+        val block = lineH(16f) + px(12f) + lineH(12.5f) + lineH(17f) + px(18f) + px(1f) + px(10f) + lineH(14f)
+        // the height to spare goes between the parts (not left empty under them)
+        val open = ((h - block - pad * 1.2f) / 3f).coerceIn(0f, px(14f))
+        var y = ((h - block - open * 3f) / 2f).coerceAtLeast(pad * 0.6f)
         pair("${d.weekday}  ${dg(d.hijriDay.toString())} ${d.hijriMonth}", d.place, pad, y, inner, 16f, 12f, endColor = soft, ratio = 0.68f)
-        y += lineH(16f) + px(12f)
-        y += columns(d, pad, inner, y, 12.5f, 17f) + px(10f)
-        line(y, pad, inner); y += px(10f)
+        y += lineH(16f) + px(12f) + open
+        y += columns(d, pad, inner, y, 12.5f, 17f) + px(10f) + open
+        line(y, pad, inner); y += px(10f) + open
         pair("${d.headline}  ${dg(d.targetTime)}", dg(d.remaining), pad, y, inner, 14f, 14f, startColor = accent)
     }
 

@@ -80,10 +80,18 @@ abstract class AlzkrWidget(val kind: WidgetKind) : GlanceAppWidget() {
     private fun Body(context: Context, appWidgetId: Int, d: WidgetSnapshot, s: WidgetStyle) {
         val size = LocalSize.current
         val wDp = size.width.value; val hDp = size.height.value
-        val uri = remember(d, s, wDp, hDp) {
+        // «حسب وضع الهاتف»: drawn both ways; the home screen picks the one for its mode itself (layout-night),
+        // so turning dark mode on or off changes the widget at once, without the app
+        val twoModes = s.bg == "auto" && s.text == "auto"
+        val uris = remember(d, s, wDp, hDp) {
             runCatching {
-                val bmp = WidgetRenderer.render(context, kind, s, d, wDp, hDp, context.resources.displayMetrics.density)
-                WidgetImageProvider.save(context, "w${appWidgetId}_${wDp.toInt()}x${hDp.toInt()}", bmp)
+                val dens = context.resources.displayMetrics.density
+                val tag = "w${appWidgetId}_${wDp.toInt()}x${hDp.toInt()}"
+                if (!twoModes) listOf(WidgetImageProvider.save(context, tag, WidgetRenderer.render(context, kind, s, d, wDp, hDp, dens)))
+                else listOf(
+                    WidgetImageProvider.save(context, tag + "_day", WidgetRenderer.render(context, kind, s, d, wDp, hDp, dens, night = false)),
+                    WidgetImageProvider.save(context, tag + "_night", WidgetRenderer.render(context, kind, s, d, wDp, hDp, dens, night = true)),
+                )
             }.getOrNull()
         }
         val k = WidgetRenderer.scaleOf(kind, wDp, hDp)
@@ -92,8 +100,11 @@ abstract class AlzkrWidget(val kind: WidgetKind) : GlanceAppWidget() {
             .putExtra(MainActivity.EXTRA_OPEN, "widget:${kind.id}")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         Box(GlanceModifier.fillMaxSize().clickable(actionStartActivity(open))) {
-            if (uri != null) AndroidRemoteViews(
-                RemoteViews(context.packageName, R.layout.widget_image).apply { setImageViewUri(R.id.image, uri) },
+            if (uris != null) AndroidRemoteViews(
+                if (uris.size == 1) RemoteViews(context.packageName, R.layout.widget_image).apply { setImageViewUri(R.id.image, uris[0]) }
+                else RemoteViews(context.packageName, R.layout.widget_image_modes).apply {
+                    setImageViewUri(R.id.image_day, uris[0]); setImageViewUri(R.id.image_night, uris[1])
+                },
                 GlanceModifier.fillMaxSize(),
             )
             Taps(d, k)

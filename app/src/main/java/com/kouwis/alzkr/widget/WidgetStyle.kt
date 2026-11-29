@@ -155,7 +155,10 @@ object WidgetStyles {
     private fun sp(context: Context) = context.getSharedPreferences("widget_styles", Context.MODE_PRIVATE)
 
     /** The phone is in dark mode (read when a widget is drawn): the «حسب وضع الهاتف» background follows it. */
-    @Volatile var night: Boolean = false
+    private val nightNow = ThreadLocal.withInitial { false }
+    var night: Boolean
+        get() = nightNow.get() == true
+        set(v) = nightNow.set(v)
 
     /**
      * Once: the widgets on the old default glass (or dark glass) move to «حسب وضع الهاتف», white
