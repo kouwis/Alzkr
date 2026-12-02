@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
@@ -168,20 +169,25 @@ fun MainHomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSect
                         left = untilIqama ?: untilNext,
                         scene = current, hijriDay = hijri.day, times = shown, tomorrow = showTomorrow,
                     )
-                    NowCard(suggestions) { onSectionSwipe(2) }
-                    // the mushaf, and the tasbih
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // the mushaf, and what is due now («حان وقتها»), side by side at one size
+                    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         val page = prefs.lastPage.takeIf { it > 0 } ?: 1
                         val surah = q.surahOfPage(page)
                         Tile(
-                            Modifier.weight(1f), Ic.book, listOf(Color(0xFF1E5B4A), Color(0xFF3C8C70)), t("أكمل القراءة"),
+                            Modifier.weight(1f).fillMaxHeight(), Ic.book, listOf(Color(0xFF1E5B4A), Color(0xFF3C8C70)), t("أكمل القراءة"),
                             title = { SurahTitle(q, surah) }, sub = t("صفحة {0}", num(page)),
                         ) { nav.go(Screen.Mushaf(page, prefs.lastVerse.ifBlank { null })) }
+                        val now = suggestions.firstOrNull()
                         Tile(
-                            Modifier.weight(1f), AdhkarIc.beads, listOf(Color(0xFF3B3470), Color(0xFF6A5BB0)), t("سبّح الآن"),
-                            title = { Text(t("السبحة"), color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Bold) },
-                            sub = t("عدّاد التسبيح"),
-                        ) { nav.go(Screen.Tasbih) }
+                            Modifier.weight(1f).fillMaxHeight(), now?.icon ?: Ic.check, listOf(Color(0xFF13314B), Color(0xFF2F6380)),
+                            if (now != null) t("حان وقتها") else t("الأذكار"),
+                            title = { Text(now?.title ?: t("أتممت أذكار هذا الوقت"), color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = 26.sp) },
+                            sub = when {
+                                now == null -> t("والحمد لله")
+                                suggestions.size > 1 -> t("و{0} غيرها", num(suggestions.size - 1))
+                                else -> now.sub
+                            },
+                        ) { now?.onClick?.invoke() ?: onSectionSwipe(2) }
                     }
                     // the tools
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
