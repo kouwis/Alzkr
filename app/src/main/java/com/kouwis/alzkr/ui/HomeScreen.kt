@@ -64,6 +64,9 @@ import com.kouwis.alzkr.data.ArabicText.num
 import com.kouwis.alzkr.data.Prefs
 import com.kouwis.alzkr.data.QuranData
 import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 
 private data class Row4(val n: String, val title: String, val sub: String, val page: Int, val verse: String? = null, val quran: Boolean = false, val surah: Int = 0)
 
@@ -206,17 +209,20 @@ fun HomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSectionS
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         NumberBadge(r.n)
-                        Column(Modifier.weight(1f)) {
-                            // a surah's name in the mushaf's calligraphy (in Arabic; the other languages read it in letters)
-                            if (r.surah > 0 && com.kouwis.alzkr.data.I18n.lang.rtl) Text(
-                                AppFonts.surahNameChar(r.surah).toString(), color = c.text, fontSize = 40.sp, lineHeight = 60.sp,
-                                fontFamily = AppFonts.surahNames, maxLines = 1,
-                                style = androidx.compose.ui.text.TextStyle(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
-                            )
-                            else Text(r.title, color = c.text, fontSize = 20.sp, fontFamily = if (r.quran) AppFonts.hafs else AppFonts.title, fontWeight = if (r.quran) null else FontWeight.Bold, maxLines = 1)
-                            Text(r.sub, color = c.muted, fontSize = 12.sp, maxLines = 1)
+                        if (r.surah > 0 && com.kouwis.alzkr.data.I18n.lang.rtl) {
+                            // the name in the mushaf's calligraphy, centred on the number; its details on the far side
+                            SurahGlyph(r.surah, c.text, Modifier.weight(1f).height(40.dp))
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(r.sub, color = c.muted, fontSize = 12.sp, maxLines = 1)
+                                Text(t("ص {0}", num(r.page)), color = c.muted, fontSize = 12.sp)
+                            }
+                        } else {
+                            Column(Modifier.weight(1f)) {
+                                Text(r.title, color = c.text, fontSize = 20.sp, fontFamily = if (r.quran) AppFonts.hafs else AppFonts.title, fontWeight = if (r.quran) null else FontWeight.Bold, maxLines = 1)
+                                Text(r.sub, color = c.muted, fontSize = 12.sp, maxLines = 1)
+                            }
+                            Text(t("ص {0}", num(r.page)), color = c.muted, fontSize = 13.sp)
                         }
-                        Text(t("ص {0}", num(r.page)), color = c.muted, fontSize = 13.sp)
                     }
                     if (i != rows.lastIndex) HorizontalDivider(color = c.border.copy(alpha = 0.6f))
                 }
@@ -419,5 +425,26 @@ private fun ToggleChip(label: String, icon: ImageVector, on: Boolean, onClick: (
         Icon(if (on) Ic.check else icon, null, tint = fg, modifier = Modifier.size(17.dp).graphicsLayer { scaleX = pop; scaleY = pop })
         Spacer(Modifier.width(5.dp))
         Text(label, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+    }
+}
+
+/**
+ * A surah's name in the mushaf's calligraphy (QCF_BSML), drawn by its own outline: as tall as the
+ * box allows, centred in its height, at the reading start, so it sits level with what is beside it.
+ */
+@Composable
+fun SurahGlyph(surah: Int, color: androidx.compose.ui.graphics.Color, modifier: Modifier) {
+    val glyph = AppFonts.surahNameChar(surah).toString()
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    androidx.compose.foundation.Canvas(modifier) {
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = AppFonts.bsml; textSize = 100f; this.color = color.toArgb() }
+        val b = android.graphics.Rect(); p.getTextBounds(glyph, 0, 1, b)
+        // fit the height (with its marks), and never wider than the box
+        val k = minOf(size.height * 0.92f / b.height(), size.width / b.width().coerceAtLeast(1))
+        p.textSize = 100f * k
+        p.getTextBounds(glyph, 0, 1, b)
+        val x = if (rtl) size.width - b.right else -b.left.toFloat()
+        val y = size.height / 2f - (b.top + b.bottom) / 2f
+        drawIntoCanvas { it.nativeCanvas.drawText(glyph, x, y, p) }
     }
 }

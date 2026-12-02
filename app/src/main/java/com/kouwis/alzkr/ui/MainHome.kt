@@ -307,10 +307,7 @@ private fun NowCard(list: List<Suggestion>, onMore: () -> Unit) {
 @Composable
 private fun SurahTitle(q: QuranData, surah: Int) {
     val c = LocalColors.current
-    if (I18n.lang.rtl) Text(
-        AppFonts.surahNameChar(surah).toString(), color = c.text, fontSize = 36.sp, lineHeight = 54.sp, fontFamily = AppFonts.surahNames, maxLines = 1,
-        style = TextStyle(textDirection = TextDirection.Ltr),
-    ) else Text(q.surahName(surah), color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    if (I18n.lang.rtl) SurahGlyph(surah, c.text, Modifier.fillMaxWidth().height(38.dp).padding(vertical = 2.dp)) else Text(q.surahName(surah), color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
 }
 
 /** A card with a drawn picture on top (a gradient and a large icon), a label, a title and a note. */
