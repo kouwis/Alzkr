@@ -42,26 +42,27 @@ data class AlzkrColors(
 )
 
 /*
- * The app's palette: teal #197278, night #0D0630, wine #832232, mint #C3DAC3, mist #E8EBE4.
- * Light: mist ground, white cards, night words, teal for actions, wine for accents.
- * Dark: the night ground, its cards a little lighter, mist words, the same teal, a lighter wine.
+ * One hue: the teal #197278, from its darkest (#041D20) to its palest (#F1F6F5).
+ * 950 #041D20 · 900 #082E31 · 800 #0E4448 · 700 #135B60 · 600 #197278 · 500 #2E8B8F
+ * 400 #5AA6A6 · 300 #8FC4C1 · 200 #C3E0DD · 100 #E0EEEC · 50 #F1F6F5
+ * Light: the palest ground, white cards, the darkest words. Dark: the darkest ground, the palest words.
  */
 val LightColors = AlzkrColors(
-    bg = Color(0xFFE8EBE4), card = Color.White, border = Color(0xFFD2DBD3), chip = Color(0xFFDCE4DA),
-    text = Color(0xFF0D0630), muted = Color(0xFF5B5873), primary = Color(0xFF197278), onPrimary = Color.White,
-    primarySoft = Color(0xFFD5E7D5), primaryLine = Color(0xFF3E8E94), gold = Color(0xFF832232),
-    goldSoft = Color(0xFFF1DEE0), goldText = Color(0xFF832232), heart = Color(0xFFA3333F),
-    paper = Color.White, pageOuter = Color.White, frame = Color(0xFFC3DAC3), frame2 = Color(0xFFD9E7D9),
-    ink = Color(0xFF1B1B1B), highlight = Color(0xFFC3DAC3), dark = false,
+    bg = Color(0xFFF1F6F5), card = Color.White, border = Color(0xFFE0EEEC), chip = Color(0xFFE0EEEC),
+    text = Color(0xFF041D20), muted = Color(0xFF4E6A6C), primary = Color(0xFF197278), onPrimary = Color.White,
+    primarySoft = Color(0xFFE0EEEC), primaryLine = Color(0xFF2E8B8F), gold = Color(0xFF135B60),
+    goldSoft = Color(0xFFC3E0DD), goldText = Color(0xFF0E4448), heart = Color(0xFF135B60),
+    paper = Color.White, pageOuter = Color.White, frame = Color(0xFFC3E0DD), frame2 = Color(0xFFE0EEEC),
+    ink = Color(0xFF1B1B1B), highlight = Color(0xFFC3E0DD), dark = false,
 )
 
 val DarkColors = AlzkrColors(
-    bg = Color(0xFF0D0630), card = Color(0xFF1A1442), border = Color(0xFF2B2459), chip = Color(0xFF231C4E),
-    text = Color(0xFFE8EBE4), muted = Color(0xFFA6A8BC), primary = Color(0xFF1F8A91), onPrimary = Color.White,
-    primarySoft = Color(0xFF143A4C), primaryLine = Color(0xFF41A3A9), gold = Color(0xFFD9707C),
-    goldSoft = Color(0xFF3A1733), goldText = Color(0xFFE79BA4), heart = Color(0xFFE07A86),
-    paper = Color(0xFF130C3A), pageOuter = Color(0xFF0D0630), frame = Color(0xFF2E2763), frame2 = Color(0xFF231C4E),
-    ink = Color(0xFFE8EBE4), highlight = Color(0xFF24485A), dark = true,
+    bg = Color(0xFF041D20), card = Color(0xFF0A2B2E), border = Color(0xFF12393D), chip = Color(0xFF0E3337),
+    text = Color(0xFFE0EEEC), muted = Color(0xFF8AB0B1), primary = Color(0xFF2E8B8F), onPrimary = Color.White,
+    primarySoft = Color(0xFF123E42), primaryLine = Color(0xFF5AA6A6), gold = Color(0xFF8FC4C1),
+    goldSoft = Color(0xFF12393D), goldText = Color(0xFFC3E0DD), heart = Color(0xFF8FC4C1),
+    paper = Color(0xFF06262A), pageOuter = Color(0xFF041D20), frame = Color(0xFF1A4A4E), frame2 = Color(0xFF12393D),
+    ink = Color(0xFFE0EEEC), highlight = Color(0xFF1D5458), dark = true,
 )
 
 val LocalColors = staticCompositionLocalOf { LightColors }
@@ -192,15 +193,15 @@ object Ic {
     val refresh = make("refresh", "M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5")
 }
 
-/** The Adhkar section: the same look as the Quran section, in wine instead of teal. */
+/** The Adhkar section: the same look as the Quran section, a shade deeper. */
 @Composable
 fun AdhkarTheme(content: @Composable () -> Unit) {
     val base = LocalColors.current
-    // the adhkar in the palette's wine
+    // the adhkar a shade deeper in the same teal
     val c = if (base.dark) base.copy(
-        primary = Color(0xFFA83A4A), primarySoft = Color(0xFF3A1733), primaryLine = Color(0xFFD9707C),
+        primary = Color(0xFF5AA6A6), primarySoft = Color(0xFF12393D), primaryLine = Color(0xFF8FC4C1),
     ) else base.copy(
-        primary = Color(0xFF832232), primarySoft = Color(0xFFF1DEE0), primaryLine = Color(0xFFA3444F),
+        primary = Color(0xFF0E4448), primarySoft = Color(0xFFC3E0DD), primaryLine = Color(0xFF135B60),
     )
     CompositionLocalProvider(LocalColors provides c, content = content)
 }

@@ -138,10 +138,10 @@ fun NumberBadge(n: String) {
             .rotate(45f)
             .clip(RoundedCornerShape(9.dp))
             // the palette's night and mint
-            .background(Color(0xFF0D0630)),
+            .background(Color(0xFF082E31)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(n, color = Color(0xFFC3DAC3), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.rotate(-45f))
+        Text(n, color = Color(0xFFC3E0DD), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.rotate(-45f))
     }
 }
 

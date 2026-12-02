@@ -86,7 +86,7 @@ internal fun AlarmPage(onStop: () -> Unit, onSnooze: () -> Unit, onGone: () -> U
     LaunchedEffect(Unit) { while (true) { now = LocalTime.now(); delay(1000) } }
     val h12 = if (now.hour % 12 == 0) 12 else now.hour % 12
     Box(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D0630), Color(0xFF1B1550), Color(0xFF197278)))),
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF041D20), Color(0xFF0E4448), Color(0xFF197278)))),
         contentAlignment = Alignment.Center,
     ) {
         Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {

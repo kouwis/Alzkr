@@ -626,10 +626,10 @@ private fun DayCard(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    Icon(prayerIcons.getValue(p), null, tint = if (on) Color(0xFF832232) else Color.White, modifier = Modifier.size(18.dp))
-                    Text(p.ar, color = if (on) Color(0xFF832232) else Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1)
-                    Text(clock(times.getValue(p)), color = if (on) Color(0xFF832232) else Color.White, fontSize = 11.sp, maxLines = 1)
-                    Box(Modifier.size(4.dp).clip(CircleShape).background(if (isNow) (if (on) Color(0xFF832232) else Color.White) else Color.Transparent))
+                    Icon(prayerIcons.getValue(p), null, tint = if (on) Color(0xFF0E4448) else Color.White, modifier = Modifier.size(18.dp))
+                    Text(p.ar, color = if (on) Color(0xFF0E4448) else Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1)
+                    Text(clock(times.getValue(p)), color = if (on) Color(0xFF0E4448) else Color.White, fontSize = 11.sp, maxLines = 1)
+                    Box(Modifier.size(4.dp).clip(CircleShape).background(if (isNow) (if (on) Color(0xFF0E4448) else Color.White) else Color.Transparent))
                 }
             }
         }
