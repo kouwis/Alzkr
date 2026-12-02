@@ -361,6 +361,7 @@ class QuranPlayerService : Service() {
             val bg = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_launcher_bg)!!
             val bmp = android.graphics.Bitmap.createBitmap(512, 512, android.graphics.Bitmap.Config.ARGB_8888)
             val cv = android.graphics.Canvas(bmp)
+            cv.drawColor(0xFF13314B.toInt()) // the logo's navy behind its arch
             bg.setBounds(0, 0, 512, 512); bg.draw(cv)
             d.setBounds(0, 0, 512, 512); d.draw(cv)
             bmp
