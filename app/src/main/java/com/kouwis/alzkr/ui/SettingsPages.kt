@@ -60,7 +60,7 @@ internal fun SettingsPage(title: String, nav: Nav, content: androidx.compose.fou
     ) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.align(Alignment.CenterStart)) { RoundIconButton(Ic.back, t("رجوع"), { nav.back() }) }
-            Text(title, color = c.text, fontSize = 22.sp, fontFamily = AppFonts.naskhBold, maxLines = 1)
+            Text(title, color = c.text, fontSize = 22.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         LazyColumn(
             Modifier.weight(1f),

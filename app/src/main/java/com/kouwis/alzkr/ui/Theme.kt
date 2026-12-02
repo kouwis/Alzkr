@@ -106,14 +106,11 @@ fun AlzkrTheme(content: @Composable () -> Unit) {
     } else {
         lightColorScheme(primary = c.primary, background = c.bg, surface = c.card, onSurface = c.text, onBackground = c.text)
     }
-    // Arabic in the phone's own font, but a step heavier and a little larger, so it reads as solid as Latin
-    val arabic = com.kouwis.alzkr.data.I18n.lang.rtl
-    val density = androidx.compose.ui.platform.LocalDensity.current
+    // every word of the app in Readex Pro, Arabic and Latin alike (the Quran and the adhkar keep their own fonts)
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(
             LocalColors provides c,
-            androidx.compose.ui.platform.LocalDensity provides if (arabic) androidx.compose.ui.unit.Density(density.density, density.fontScale * 1.08f) else density,
-            androidx.compose.material3.LocalTextStyle provides if (arabic) androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = HeavierArabic) else androidx.compose.material3.LocalTextStyle.current,
+            androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = com.kouwis.alzkr.data.AppFonts.ui),
             LocalLayoutDirection provides if (com.kouwis.alzkr.data.I18n.lang.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             content = content,
         )

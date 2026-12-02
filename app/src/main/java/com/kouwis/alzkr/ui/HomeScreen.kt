@@ -65,7 +65,7 @@ import com.kouwis.alzkr.data.Prefs
 import com.kouwis.alzkr.data.QuranData
 import kotlinx.coroutines.launch
 
-private data class Row4(val n: String, val title: String, val sub: String, val page: Int, val verse: String? = null, val quran: Boolean = false)
+private data class Row4(val n: String, val title: String, val sub: String, val page: Int, val verse: String? = null, val quran: Boolean = false, val surah: Int = 0)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -79,7 +79,7 @@ fun HomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSectionS
 
     val rows = remember(tab) {
         when (tab) {
-            0 -> q.surahs.map { Row4(num(it.n), it.name, t("{0} · {1} آية", t(it.type), num(it.ayahs)), it.page, "${it.n}:1") }
+            0 -> q.surahs.map { Row4(num(it.n), it.name, t("{0} · {1} آية", t(it.type), num(it.ayahs)), it.page, "${it.n}:1", surah = it.n) }
             1 -> q.meta.rub.map { r ->
                 val hizb = (r.n - 1) / 4 + 1
                 val quarter = listOf("", t("ربع "), t("نصف "), t("ثلاثة أرباع "))[(r.n - 1) % 4]
@@ -145,7 +145,7 @@ fun HomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSectionS
                 Column(Modifier.then(swipeSection).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(HomeHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(t("القرآن الكريم"), color = c.text, fontSize = 30.sp, fontFamily = AppFonts.naskhBold)
+                            Text(t("القرآن الكريم"), color = c.text, fontSize = 30.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
                             Text(t("مصحف المدينة · رواية حفص"), color = c.muted, fontSize = 13.sp)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -205,7 +205,13 @@ fun HomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSectionS
                     ) {
                         NumberBadge(r.n)
                         Column(Modifier.weight(1f)) {
-                            Text(r.title, color = c.text, fontSize = 20.sp, fontFamily = if (r.quran) AppFonts.hafs else AppFonts.naskhBold, maxLines = 1)
+                            // a surah's name in the mushaf's calligraphy (in Arabic; the other languages read it in letters)
+                            if (r.surah > 0 && com.kouwis.alzkr.data.I18n.lang.rtl) Text(
+                                AppFonts.surahNameChar(r.surah).toString(), color = c.text, fontSize = 30.sp, lineHeight = 44.sp,
+                                fontFamily = AppFonts.surahNames, maxLines = 1,
+                                style = androidx.compose.ui.text.TextStyle(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
+                            )
+                            else Text(r.title, color = c.text, fontSize = 20.sp, fontFamily = if (r.quran) AppFonts.hafs else AppFonts.title, fontWeight = if (r.quran) null else FontWeight.Bold, maxLines = 1)
                             Text(r.sub, color = c.muted, fontSize = 12.sp, maxLines = 1)
                         }
                         Text(t("ص {0}", num(r.page)), color = c.muted, fontSize = 13.sp)

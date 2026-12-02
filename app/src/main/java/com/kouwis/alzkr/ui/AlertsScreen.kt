@@ -142,7 +142,7 @@ private fun PageTop(title: String, nav: Nav) {
     val c = LocalColors.current
     Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
         Box(Modifier.align(Alignment.CenterStart)) { RoundIconButton(Ic.back, t("رجوع"), { nav.back() }) }
-        Text(title, color = c.text, fontSize = 22.sp, fontFamily = AppFonts.naskhBold, maxLines = 1)
+        Text(title, color = c.text, fontSize = 22.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 

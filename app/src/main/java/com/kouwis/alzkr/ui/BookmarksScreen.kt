@@ -69,7 +69,7 @@ fun BookmarksScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav) {
         Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             RoundIconButton(Ic.back, t("رجوع"), { nav.back() })
             Column {
-                Text(t("العلامات"), color = c.text, fontSize = 30.sp, fontFamily = AppFonts.naskhBold)
+                Text(t("العلامات"), color = c.text, fontSize = 30.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
                 Text(if (marks.isEmpty()) t("لا توجد علامات") else t("{0} علامة", num(marks.size)), color = c.muted, fontSize = 13.sp)
             }
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
@@ -100,7 +100,7 @@ fun BookmarksScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav) {
                                 modifier = Modifier.size(22.dp).springClick(haptic = Haptic.Delete) { scope.launch { store.toggleBookmark(m.key) } },
                             )
                             Column(Modifier.weight(1f)) {
-                                Text(t("صفحة {0}", num(m.page)), color = c.text, fontSize = 20.sp, fontFamily = AppFonts.naskhBold)
+                                Text(t("صفحة {0}", num(m.page)), color = c.text, fontSize = 20.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
                                 Text(
                                     t("{0} · الجزء {1} · الحزب {2}", q.surahName(q.surahOfPage(m.page)), num(q.juzOfPage(m.page)), num(q.hizbOfPage(m.page))),
                                     color = c.muted, fontSize = 12.sp,

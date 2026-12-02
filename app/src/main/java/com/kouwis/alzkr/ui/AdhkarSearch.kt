@@ -244,7 +244,7 @@ fun HisnIndexScreen(nav: Nav) = AdhkarTheme {
         Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             RoundIconButton(Ic.back, t("رجوع"), { nav.back() })
             Column {
-                Text(t("حصن المسلم"), color = c.text, fontSize = 26.sp, fontFamily = AppFonts.naskhBold)
+                Text(t("حصن المسلم"), color = c.text, fontSize = 26.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
                 Text(t("{0} بابًا", num(list.size)), color = c.muted, fontSize = 13.sp)
             }
         }

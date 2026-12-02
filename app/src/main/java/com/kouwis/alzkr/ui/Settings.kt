@@ -70,7 +70,7 @@ private fun SupportDialog(onOpen: () -> Unit, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         containerColor = c.card,
         icon = { Icon(Ic.gift, null, tint = Color(0xFFD9A62E), modifier = Modifier.size(34.dp)) },
-        title = { Text(t("ادعم التطبيق"), color = c.text, fontFamily = AppFonts.naskhBold) },
+        title = { Text(t("ادعم التطبيق"), color = c.text, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(
@@ -160,7 +160,7 @@ fun SettingsScreen(prefs: AppPrefs, store: Prefs, nav: Nav) {
     ) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.align(Alignment.CenterStart)) { RoundIconButton(Ic.close, t("إغلاق"), { nav.back() }) }
-            Text(t("الإعدادات"), color = c.text, fontSize = 22.sp, fontFamily = AppFonts.naskhBold)
+            Text(t("الإعدادات"), color = c.text, fontSize = 22.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
         }
         LazyColumn(
             Modifier.weight(1f),

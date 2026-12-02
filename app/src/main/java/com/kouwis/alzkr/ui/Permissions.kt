@@ -167,7 +167,7 @@ fun PermissionsPage(onDone: () -> Unit) = AdhkarTheme {
     Box(Modifier.fillMaxSize().background(c.bg).windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxSize().padding(horizontal = 20.dp)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(t("قبل أن نبدأ"), color = c.text, fontSize = 24.sp, fontFamily = AppFonts.naskhBold, modifier = Modifier.padding(top = 24.dp))
+                Text(t("قبل أن نبدأ"), color = c.text, fontSize = 24.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 24.dp))
                 Text(
                     t("يحتاج التطبيق إلى هذه الأذونات ليعمل الأذان والتنبيهات في وقتها دون مفاجآت. اضغط «السماح بالكل» وسننتقل بك إليها واحدة بعد الأخرى."),
                     color = c.muted, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(bottom = 6.dp),

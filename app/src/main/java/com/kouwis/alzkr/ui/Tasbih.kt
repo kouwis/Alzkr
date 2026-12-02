@@ -97,7 +97,7 @@ fun TasbihScreen(prefs: AppPrefs, store: Prefs, nav: Nav) = AdhkarTheme {
         ) {
             RoundIconButton(Ic.back, t("رجوع"), { nav.back() })
             Column(Modifier.weight(1f)) {
-                Text(t("السبحة"), color = c.text, fontSize = 24.sp, fontFamily = AppFonts.naskhBold)
+                Text(t("السبحة"), color = c.text, fontSize = 24.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
                 Text(t("اضغط في أي مكان · ضغطة طويلة على الذكر لتعديله"), color = c.muted, fontSize = 12.sp)
             }
             if (count > 0) RoundIconButton(Ic.refresh, t("تصفير"), { counts[text] = 0 }, haptic = Haptic.Delete)

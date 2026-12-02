@@ -147,7 +147,7 @@ fun PrayerSettingsScreen(prefs: AppPrefs, store: Prefs, nav: Nav) = AdhkarTheme 
     ) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.align(Alignment.CenterStart)) { RoundIconButton(Ic.back, t("رجوع"), { nav.back() }) }
-            Text(t("مواقيت الصلاة"), color = c.text, fontSize = 22.sp, fontFamily = AppFonts.naskhBold)
+            Text(t("مواقيت الصلاة"), color = c.text, fontSize = 22.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
         }
         LazyColumn(
             Modifier.weight(1f),

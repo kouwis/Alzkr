@@ -81,7 +81,7 @@ fun QuranPlayerBar(q: QuranData, r: Recitation, onReciter: () -> Unit, onOptions
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.padding(start = 6.dp)) {
-                    Text(reciter.name, color = Color.White, fontSize = 15.sp, fontFamily = AppFonts.naskhBold, maxLines = 1)
+                    Text(reciter.name, color = Color.White, fontSize = 15.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(t("{0} · الآية {1}", q.surahName(r.s), num(r.a)), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
@@ -128,7 +128,7 @@ private fun Avatar(name: String, size: androidx.compose.ui.unit.Dp) {
         Color(0xFF8E4A8C) to Color(0xFF552B54), Color(0xFF4A7FA0) to Color(0xFF2A4C63), Color(0xFFA0503F) to Color(0xFF5F2D23))
     val (a, b) = hues[Math.floorMod(name.hashCode(), hues.size)]
     Box(Modifier.size(size).clip(CircleShape).background(Brush.linearGradient(listOf(a, b))), contentAlignment = Alignment.Center) {
-        Text(name.trim().take(1), color = Color.White, fontSize = (size.value * 0.42f).sp, fontFamily = AppFonts.naskhBold)
+        Text(name.trim().take(1), color = Color.White, fontSize = (size.value * 0.42f).sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
     }
 }
 

@@ -330,7 +330,7 @@ fun AdhkarHomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSe
                 Column(Modifier.then(swipeSection).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(HomeHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(t("الأذكار"), color = c.text, fontSize = 30.sp, fontFamily = AppFonts.naskhBold)
+                            Text(t("الأذكار"), color = c.text, fontSize = 30.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
                             Text(t("حصن المسلم · مواقيت الصلاة"), color = c.muted, fontSize = 13.sp)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

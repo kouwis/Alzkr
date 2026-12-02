@@ -44,6 +44,20 @@ object AppFonts {
     val hafs: FontFamily by lazy { FontFamily(ComposeTypeface(hafsTf)) }
     val naskh: FontFamily by lazy { FontFamily(ComposeTypeface(naskhTf)) }
     val naskhBold: FontFamily by lazy { FontFamily(ComposeTypeface(naskhBoldTf)) }
+    /** the surah names in the mushaf's own calligraphy (one glyph each: [surahNameChar]) */
+    val surahNames: FontFamily by lazy { FontFamily(ComposeTypeface(bsml)) }
+
+    /** The app's own words: Readex Pro (SIL Open Font License), Arabic and Latin alike. */
+    val ui: FontFamily = FontFamily(
+        androidx.compose.ui.text.font.Font(com.kouwis.alzkr.R.font.readex_regular, androidx.compose.ui.text.font.FontWeight.Normal),
+        androidx.compose.ui.text.font.Font(com.kouwis.alzkr.R.font.readex_medium, androidx.compose.ui.text.font.FontWeight.Medium),
+        androidx.compose.ui.text.font.Font(com.kouwis.alzkr.R.font.readex_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
+        androidx.compose.ui.text.font.Font(com.kouwis.alzkr.R.font.readex_bold, androidx.compose.ui.text.font.FontWeight.Bold),
+        androidx.compose.ui.text.font.Font(com.kouwis.alzkr.R.font.readex_bold, androidx.compose.ui.text.font.FontWeight.ExtraBold),
+        androidx.compose.ui.text.font.Font(com.kouwis.alzkr.R.font.readex_bold, androidx.compose.ui.text.font.FontWeight.Black),
+    )
+    /** headings: the same family, bold */
+    val title: FontFamily get() = ui
 
     /** QCF_BSML character for a surah name glyph (verified against the font). */
     fun surahNameChar(n: Int): Char = when (n) {

@@ -225,7 +225,7 @@ fun TrackerScreen(prefs: AppPrefs, store: Prefs, nav: Nav) = AdhkarTheme {
     ) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.align(Alignment.CenterStart)) { RoundIconButton(Ic.back, t("رجوع"), { nav.back() }) }
-            Text(t("متابعة العبادات"), color = c.text, fontSize = 22.sp, fontFamily = AppFonts.naskhBold)
+            Text(t("متابعة العبادات"), color = c.text, fontSize = 22.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
         }
         Segmented(listOf(t("المتابعة"), t("الإحصائيات")), tab, { tab = it }, Modifier.fillMaxWidth().padding(horizontal = 20.dp))
         LazyColumn(
@@ -254,7 +254,7 @@ private fun Panel(title: String, trailing: @Composable () -> Unit = {}, content:
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = c.text, fontSize = 18.sp, fontFamily = AppFonts.naskhBold, modifier = Modifier.weight(1f))
+            Text(title, color = c.text, fontSize = 18.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             trailing()
         }
         content()
@@ -275,7 +275,7 @@ private fun WeekCard(prefs: AppPrefs, today: LocalDate, day: LocalDate, onPick: 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 val h = Hijri.hijrah(day)
-                Text(if (day == today) t("اليوم") else com.kouwis.alzkr.data.Hijri.of(day).weekday, color = c.text, fontSize = 22.sp, fontFamily = AppFonts.naskhBold)
+                Text(if (day == today) t("اليوم") else com.kouwis.alzkr.data.Hijri.of(day).weekday, color = c.text, fontSize = 22.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
                 Text("${num(h.get(ChronoField.DAY_OF_MONTH))} ${Hijri.months[h.get(ChronoField.MONTH_OF_YEAR) - 1]} · ${gDate(day)}", color = c.muted, fontSize = 14.sp)
                 fastOf(day)?.let { (label, _) ->
                     Text(label, color = c.goldText, fontSize = 12.sp, fontWeight = FontWeight.Bold,
@@ -382,7 +382,7 @@ private fun GroupHeader(g: DeedGroup, list: List<Deed>, done: Set<String>, excus
     val scope = rememberCoroutineScope()
     var adding by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(g.title, color = c.text, fontSize = 20.sp, fontFamily = AppFonts.naskhBold, modifier = Modifier.weight(1f))
+        Text(g.title, color = c.text, fontSize = 20.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         when {
             g == DeedGroup.Fasting -> fastOf(day)?.let { (label, _) ->
                 Text(label, color = c.goldText, fontSize = 13.sp, fontWeight = FontWeight.Bold,
@@ -452,7 +452,7 @@ private fun CustomDeedsDialog(list: List<String>, onSave: (List<String>) -> Unit
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = c.card,
-        title = { Text(t("عبادات أخرى"), color = c.text, fontFamily = AppFonts.naskhBold) },
+        title = { Text(t("عبادات أخرى"), color = c.text, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -202,7 +202,7 @@ fun QiblaScreen(prefs: AppPrefs, nav: Nav) = AdhkarTheme {
     val arrowColor by animateColorAsState(if (facing) c.onPrimary else c.primary, tween(250), label = "arrow")
     var info by remember { mutableStateOf(false) }
     val measurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(color = c.text, fontSize = 16.sp, fontFamily = AppFonts.naskhBold)
+    val labelStyle = TextStyle(color = c.text, fontSize = 16.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
     val northStyle = labelStyle.copy(color = c.heart)
 
     Column(
@@ -213,7 +213,7 @@ fun QiblaScreen(prefs: AppPrefs, nav: Nav) = AdhkarTheme {
     ) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.align(Alignment.CenterStart)) { RoundIconButton(Ic.back, t("رجوع"), { nav.back() }) }
-            Text(t("القبلة"), color = c.text, fontSize = 24.sp, fontFamily = AppFonts.naskhBold)
+            Text(t("القبلة"), color = c.text, fontSize = 24.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
             Box(Modifier.align(Alignment.CenterEnd)) { RoundIconButton(Ic.info, t("معلومات"), { info = true }, tint = c.primary) }
         }
         Spacer(Modifier.height(10.dp))
