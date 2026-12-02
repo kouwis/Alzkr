@@ -147,7 +147,12 @@ private fun PageCanvas(
         val ornPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = AppFonts.bsml; strokeJoin = Paint.Join.ROUND } }
         val labelPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = AppFonts.naskhTf } }
         val surahLabel = q.surahName(q.surahOfPage(page, useTajweed))
-        val juzLabel = t("الجزء {0}", quranNum(q.juzOfPage(page, useTajweed)))
+        // the juz, the hizb and its quarter: «الجزء ١ · الحزب ٢ (٣/٤)»
+        val juzLabel = remember(page, useTajweed) {
+            val rub = q.meta.rub.lastOrNull { q.pageOf(it.s, it.a, useTajweed) <= page }?.n ?: 1
+            t("الجزء {0}", quranNum(q.juzOfPage(page, useTajweed))) + " · " + t("الحزب {0}", quranNum((rub - 1) / 4 + 1)) +
+                " (" + quranNum((rub - 1) % 4 + 1) + "/" + quranNum(4) + ")"
+        }
         val pageLabel = quranNum(page)
         Canvas(
             Modifier
@@ -194,8 +199,22 @@ private fun PageCanvas(
                 nc.drawText(surahLabel, size.width, layout.headerBaseline, labelPaint)
                 labelPaint.textAlign = Paint.Align.LEFT
                 nc.drawText(juzLabel, 0f, layout.headerBaseline, labelPaint)
+                // the page number at the top, and which side of the open mushaf it is on (odd: the right page)
                 labelPaint.textAlign = Paint.Align.CENTER
-                nc.drawText(pageLabel, size.width / 2f, layout.footerBaseline, labelPaint)
+                val numW = labelPaint.measureText(pageLabel)
+                val iw = layout.labelSize * 0.40f; val ih = layout.labelSize * 0.72f; val gap = layout.labelSize * 0.14f
+                val icon = iw * 2 + gap
+                val startX = size.width / 2f - (numW + gap * 2 + icon) / 2f
+                nc.drawText(pageLabel, startX + numW / 2f, layout.headerBaseline, labelPaint)
+                val top = layout.headerBaseline - ih * 0.92f
+                val box = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c.muted.toArgb(); strokeWidth = layout.labelSize * 0.07f }
+                val r = iw * 0.22f
+                for (k in 0..1) {
+                    val x = startX + numW + gap * 2 + k * (iw + gap)
+                    val right = k == 1
+                    box.style = if (right == (page % 2 == 1)) Paint.Style.FILL else Paint.Style.STROKE
+                    nc.drawRoundRect(x, top, x + iw, top + ih, r, r, box)
+                }
                 layout.ornaments.forEach { o ->
                     ornPaint.textSize = o.size
                     ornPaint.style = Paint.Style.FILL

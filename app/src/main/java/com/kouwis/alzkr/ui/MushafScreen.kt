@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -425,8 +426,27 @@ private fun PagesPager(
     }
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
     // the mushaf always turns its pages from right to left, whatever the interface language
+    // the pages a juz, a hizb or a quarter starts on, and its name (shown in the gap while turning to it)
+    val starts = remember(tajweed) {
+        val m = HashMap<Int, String>()
+        q.meta.rub.forEach { r ->
+            val hizb = (r.n - 1) / 4 + 1
+            m[q.pageOf(r.s, r.a, tajweed)] = when ((r.n - 1) % 4) {
+                0 -> t("الحزب {0}", quranNum(hizb))
+                1 -> t("ربع الحزب {0}", quranNum(hizb))
+                2 -> t("نصف الحزب {0}", quranNum(hizb))
+                else -> t("ثلاثة أرباع الحزب {0}", quranNum(hizb))
+            }
+        }
+        q.meta.juz.forEach { j -> m[q.pageOf(j.s, j.a, tajweed)] = t("الجزء {0}", quranNum(j.n)) }
+        m
+    }
+    val gutter = 64.dp
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-    HorizontalPager(state = state, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { it }) { idx ->
+    BoxWithConstraints(Modifier.fillMaxSize().background(LocalColors.current.bg)) {
+    val pageW = constraints.maxWidth.toFloat()
+    val gapPx = with(androidx.compose.ui.platform.LocalDensity.current) { gutter.toPx() }
+    HorizontalPager(state = state, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { it }, pageSpacing = if (landscape) 0.dp else gutter) { idx ->
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         val p = idx + 1
         // a verse that runs over two pages is lit on both
@@ -450,6 +470,84 @@ private fun PagesPager(
             )
         }
     }
+    }
+    if (!landscape) SeamOrnament(state, starts, pageW, gapPx)
+    }
+    }
+}
+
+/**
+ * While a page turns, the gap between the two pages: when the coming page starts a quarter, a
+ * hizb or a juz, an ornament stands in the gap with its name (as the printed mushaf marks it).
+ */
+@Composable
+private fun SeamOrnament(state: androidx.compose.foundation.pager.PagerState, starts: Map<Int, String>, pageW: Float, gapPx: Float) {
+    val f = state.currentPageOffsetFraction
+    if (kotlin.math.abs(f) < 0.001f) return
+    val cur = state.currentPage
+    val other = if (f > 0) cur + 1 else cur - 1
+    val later = maxOf(cur, other) + 1 // the 1-based number of the later page of the two
+    val label = starts[later] ?: return
+    val step = pageW + gapPx
+    // pages laid from the right (RTL): page i's right edge sits at W - (i - cur - f) * step
+    val first = minOf(cur, other)
+    val gapRight = pageW - ((first + 1 - cur - f) * step) + gapPx // the gap between first and first+1, in screen x from the left
+    val centre = gapRight - gapPx / 2f
+    if (centre < -gapPx || centre > pageW + gapPx) return
+    val c = LocalColors.current
+    val gold = c.gold
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val w = 58.dp; val h = 220.dp
+    val wPx = with(density) { w.toPx() }
+    // placed in screen x (left to right), whatever the direction around it
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.absoluteOffset { androidx.compose.ui.unit.IntOffset((centre - wPx / 2f).toInt(), 0) }
+                .align(Alignment.CenterStart).size(w, h),
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val W = size.width; val H = size.height
+                val stroke = 1.6.dp.toPx()
+                // an arch: pointed above and below, rounded sides, a stem at each end
+                val body = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(W / 2f, H * 0.06f)
+                    cubicTo(W * 0.62f, H * 0.12f, W, H * 0.14f, W, H * 0.26f)
+                    lineTo(W, H * 0.74f)
+                    cubicTo(W, H * 0.86f, W * 0.62f, H * 0.88f, W / 2f, H * 0.94f)
+                    cubicTo(W * 0.38f, H * 0.88f, 0f, H * 0.86f, 0f, H * 0.74f)
+                    lineTo(0f, H * 0.26f)
+                    cubicTo(0f, H * 0.14f, W * 0.38f, H * 0.12f, W / 2f, H * 0.06f)
+                    close()
+                }
+                drawPath(body, c.paper)
+                drawPath(body, gold, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                // an inner line, and the stems
+                val inset = 5.dp.toPx()
+                val inner = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(W / 2f, H * 0.06f + inset * 1.6f)
+                    cubicTo(W * 0.6f, H * 0.13f + inset, W - inset, H * 0.15f + inset, W - inset, H * 0.27f)
+                    lineTo(W - inset, H * 0.73f)
+                    cubicTo(W - inset, H * 0.85f - inset, W * 0.6f, H * 0.87f - inset, W / 2f, H * 0.94f - inset * 1.6f)
+                    cubicTo(W * 0.4f, H * 0.87f - inset, inset, H * 0.85f - inset, inset, H * 0.73f)
+                    lineTo(inset, H * 0.27f)
+                    cubicTo(inset, H * 0.15f + inset, W * 0.4f, H * 0.13f + inset, W / 2f, H * 0.06f + inset * 1.6f)
+                    close()
+                }
+                drawPath(inner, gold.copy(alpha = 0.55f), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke * 0.7f))
+                drawLine(gold, Offset(W / 2f, 0f), Offset(W / 2f, H * 0.06f), stroke)
+                drawLine(gold, Offset(W / 2f, H * 0.94f), Offset(W / 2f, H), stroke)
+                drawCircle(gold, 2.5.dp.toPx(), Offset(W / 2f, H * 0.03f))
+                drawCircle(gold, 2.5.dp.toPx(), Offset(W / 2f, H * 0.97f))
+            }
+            // the name, one word to a line
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                label.split(' ').forEach { word ->
+                    Text(word, color = gold, fontSize = 13.sp, lineHeight = 18.sp, fontFamily = AppFonts.naskhBold, maxLines = 1, softWrap = false)
+                }
+            }
+        }
     }
     }
 }

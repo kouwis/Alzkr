@@ -245,7 +245,7 @@ private fun NextPrayerCard(
         ) {
             Text(if (tomorrow) t("مواقيت الغد كلها") else t("مواقيت اليوم كلها"), color = soft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, style = shade)
             Box(Modifier.size(22.dp).clip(CircleShape).background(white.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
-                Icon(Ic.chevronLeft, null, tint = white, modifier = Modifier.size(14.dp).rotate(if (open) 90f else -90f))
+                Icon(Ic.chevronDown, null, tint = white, modifier = Modifier.size(14.dp).rotate(if (open) 180f else 0f))
             }
         }
         if (open) {
