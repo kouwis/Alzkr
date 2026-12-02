@@ -109,7 +109,8 @@ fun AlzkrApp(open: String? = null, onOpened: () -> Unit = {}) {
         var section by remember { androidx.compose.runtime.mutableIntStateOf(0) }
         LaunchedEffect(firstPrefs) {
             val f = firstPrefs ?: return@LaunchedEffect
-            if (!opened) { opened = true; section = if (f.section == "adhkar") 1 else 0 }
+            // the app opens on «الرئيسية»
+            if (!opened) { opened = true; section = 0 }
         }
 
         Box(Modifier.fillMaxSize().background(c.bg)) {

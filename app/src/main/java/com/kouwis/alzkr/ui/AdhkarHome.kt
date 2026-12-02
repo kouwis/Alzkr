@@ -78,8 +78,8 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 
-private const val CAIRO_LAT = 30.0444
-private const val CAIRO_LNG = 31.2357
+internal const val CAIRO_LAT = 30.0444
+internal const val CAIRO_LNG = 31.2357
 
 private fun ar(s: String) = com.kouwis.alzkr.data.ArabicText.digitsOf(s)
 
@@ -94,7 +94,7 @@ fun clock(min: Int): String {
 /** Minutes from the adhan to the iqama (the usual times in Egypt's mosques; to be set in the settings later). */
 val IqamaDelay = mapOf(Prayer.Fajr to 25, Prayer.Dhuhr to 20, Prayer.Asr to 20, Prayer.Maghrib to 10, Prayer.Isha to 20)
 
-private fun countdown(secs: Int): String = ar("%d:%02d:%02d".format(secs / 3600, secs / 60 % 60, secs % 60))
+internal fun countdown(secs: Int): String = ar("%d:%02d:%02d".format(secs / 3600, secs / 60 % 60, secs % 60))
 
 /** The day's name written out in full, with its vowels and stretched (kashida) like a heading. */
 private fun longDay(name: String): String = when (name) {
@@ -201,96 +201,8 @@ fun AdhkarHomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSe
     }
 
     // Friday's sunnah runs from Thursday's Maghrib to Friday's Maghrib
-    val dow = today.dayOfWeek
-    val fridayTime = (dow == DayOfWeek.FRIDAY && minuteNow < times.getValue(Prayer.Maghrib)) ||
-        (dow == DayOfWeek.THURSDAY && minuteNow >= times.getValue(Prayer.Maghrib))
     val kahfPage = remember { q.pageOf(18, 1) }
-
-    data class Suggestion(val title: String, val sub: String, val icon: ImageVector, val onClick: () -> Unit)
-    val beforeFajr = minuteNow < times.getValue(Prayer.Fajr)
-    // adhkar already finished in their time are taken off the suggestions
-    fun at(day: java.time.LocalDate, minute: Int) =
-        day.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() + minute * 60_000L
-    val night = if (beforeFajr) today.minusDays(1) else today // the evening/night the reader is in
-    fun doneSince(id: String, from: Long) = (prefs.adhkarDone[id] ?: 0L) >= from
-    val fajr = times.getValue(Prayer.Fajr)
-    val sunrise = times.getValue(Prayer.Sunrise)
-    val dhuhr = times.getValue(Prayer.Dhuhr)
-    val asr = times.getValue(Prayer.Asr)
-    val maghribM = times.getValue(Prayer.Maghrib)
-    val isha = times.getValue(Prayer.Isha)
-    val afterIsha = minuteNow >= isha || beforeFajr
-    // the last third of the night, from Maghrib to Fajr (in today's minutes; before midnight it is negative)
-    val lastThird = fajr - (fajr + 1440 - maghribM) / 3
-    val inLastThird = (beforeFajr && minuteNow >= lastThird) || (!beforeFajr && minuteNow >= lastThird + 1440)
-    val tracked = prefs.track[today.toString()].orEmpty()
-    val nightStart = at(night, isha)
-    val morningDone = doneSince("morning", at(today, fajr))
-    val eveningDone = doneSince("evening", at(night, asr))
-    val sleepDone = doneSince("sleep", nightStart)
-    val suggestions = buildList {
-        // the adhkar after a prayer, for an hour after its adhan
-        listOf(Prayer.Fajr, Prayer.Dhuhr, Prayer.Asr, Prayer.Maghrib, Prayer.Isha).lastOrNull { minuteNow >= times.getValue(it) }?.let { p ->
-            val adhan = times.getValue(p)
-            if (minuteNow < adhan + 60 && !doneSince("after_prayer", at(today, adhan))) {
-                add(Suggestion(t("الأذكار بعد صلاة {0}", p.ar), t("تُقال بعد السلام من الصلاة"), AdhkarIc.afterPrayer) { nav.go(Screen.Adhkar("after_prayer")) })
-            }
-        }
-        // the night: waking, qiyam in its last third, witr, sleep, and the evening adhkar if still not said
-        if (beforeFajr && inLastThird && !doneSince("waking", at(today, 0))) {
-            add(Suggestion(t("أذكار الاستيقاظ"), t("عند الاستيقاظ من النوم"), AdhkarIc.alarm) { nav.go(Screen.Adhkar("waking")) })
-        }
-        if (inLastThird && !doneSince("qiyam", nightStart) && "qiyam" !in tracked) {
-            add(Suggestion(t("قيام الليل"), t("ثلث الليل الآخر، حتى أذان الفجر"), AdhkarIc.prayer) { nav.go(Screen.Adhkar("qiyam")) })
-        }
-        if (afterIsha && !doneSince("witr", nightStart) && "witr" !in tracked) {
-            add(Suggestion(t("صلاة الوتر"), t("من بعد العشاء إلى الفجر"), AdhkarIc.star) { nav.go(Screen.Adhkar("witr")) })
-        }
-        if (afterIsha && !sleepDone) {
-            add(Suggestion(t("أذكار النوم"), t("من بعد العشاء، عند الاضطجاع للنوم"), AdhkarIc.bed) { nav.go(Screen.Adhkar("sleep")) })
-        }
-        if ((minuteNow >= asr || beforeFajr) && !eveningDone) {
-            add(Suggestion(t("أذكار المساء"), t("تُقال من العصر إلى قبل الفجر"), AdhkarIc.moon) { nav.go(Screen.Adhkar("evening")) })
-        }
-        // the day: morning adhkar from Fajr till Asr; waking till sunrise; duha from the sun's rising till just before Dhuhr
-        if (!beforeFajr && minuteNow < sunrise && !doneSince("waking", at(today, 0))) {
-            add(Suggestion(t("أذكار الاستيقاظ"), t("عند الاستيقاظ من النوم"), AdhkarIc.alarm) { nav.go(Screen.Adhkar("waking")) })
-        }
-        if (!beforeFajr && minuteNow < asr && !morningDone) {
-            add(Suggestion(t("أذكار الصباح"), t("تُقال من الفجر إلى ما قبل العصر"), AdhkarIc.sun) { nav.go(Screen.Adhkar("morning")) })
-        }
-        if (minuteNow >= sunrise + 15 && minuteNow < dhuhr - 10 && !doneSince("duha", at(today, fajr)) && "duha" !in tracked) {
-            add(Suggestion(
-                t("صلاة الضحى"),
-                if (minuteNow >= dhuhr - 40) t("قارب وقتها على الانتهاء، تُصلّى قبيل الظهر") else t("وقتها من ارتفاع الشمس إلى قبيل الظهر"),
-                AdhkarIc.rise,
-            ) { nav.go(Screen.Adhkar("duha")) })
-        }
-        if (fridayTime) {
-            add(Suggestion(t("الصلاة على النبي ﷺ"), t("يُكثَر منها ليلة الجمعة ويومها، من مغرب الخميس إلى مغرب الجمعة"), AdhkarIc.star) { nav.go(Screen.Adhkar("salawat")) })
-            add(Suggestion(t("سورة الكهف"), t("تُقرأ يوم الجمعة، من مغرب الخميس إلى مغرب الجمعة"), AdhkarIc.book) {
-                nav.go(Screen.Mushaf(kahfPage, "18:1"))
-            })
-        }
-        // the hour of answer: the last hour of Friday before Maghrib
-        val maghrib = times.getValue(Prayer.Maghrib)
-        if (dow == DayOfWeek.FRIDAY && minuteNow in (maghrib - 60) until maghrib) {
-            add(0, Suggestion(t("ساعة الإجابة"), t("آخر ساعة من يوم الجمعة، حتى أذان المغرب"), AdhkarIc.clock) {
-                nav.go(Screen.Adhkar("friday_hour"))
-            })
-        }
-        // the occasions of the Hijri year, while they are on
-        val hd = Hijri.hijrah(if (afterMaghrib) today.plusDays(1) else today)
-        val hMonth = hd.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)
-        val hDay = hd.get(java.time.temporal.ChronoField.DAY_OF_MONTH)
-        when {
-            hMonth == 9 -> add(Suggestion(t("رمضان"), t("الصيام والقيام وليلة القدر"), AdhkarIc.moon) { nav.go(Screen.Adhkar("ramadan")) })
-            hMonth == 10 && hDay <= 3 -> add(Suggestion(t("عيد الفطر"), t("زكاة الفطر وسنن العيد وصيام ست من شوال"), AdhkarIc.star) { nav.go(Screen.Adhkar("eid_fitr")) })
-            hMonth == 12 && hDay == 9 -> add(Suggestion(t("يوم عرفة"), t("خير الدعاء دعاء يوم عرفة"), AdhkarIc.sun) { nav.go(Screen.Adhkar("arafa")) })
-            hMonth == 12 && hDay <= 13 -> add(Suggestion(t("العشر وعيد الأضحى"), t("أفضل أيام الدنيا، والأضحية وأيام التشريق"), AdhkarIc.sheep) { nav.go(Screen.Adhkar("dhul_hijja")) })
-            hMonth == 1 && hDay <= 10 -> add(Suggestion(t("عاشوراء وتاسوعاء"), t("صيام التاسع والعاشر من المحرم"), AdhkarIc.moon) { nav.go(Screen.Adhkar("ashura")) })
-        }
-    }
+    val suggestions = suggestionsNow(q, prefs, nav, today, minuteNow, times)
 
     data class Item(val name: String, val icon: ImageVector, val id: String? = null)
     val groups = listOf(
@@ -450,6 +362,108 @@ fun AdhkarHomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSe
     }
 }
 
+/** Something to say or do now: shown on the home and the adhkar home. */
+data class Suggestion(val title: String, val sub: String, val icon: ImageVector, val onClick: () -> Unit)
+
+/**
+ * What fits this moment of the day (the adhkar of its time, the prayer just prayed, the night's
+ * worship, Friday, the Hijri occasions), without those already finished in their time.
+ */
+fun suggestionsNow(q: QuranData, prefs: AppPrefs, nav: Nav, today: java.time.LocalDate, minuteNow: Int, times: Map<Prayer, Int>): List<Suggestion> {
+    val afterMaghrib = false
+    // Friday's sunnah runs from Thursday's Maghrib to Friday's Maghrib
+    val dow = today.dayOfWeek
+    val fridayTime = (dow == DayOfWeek.FRIDAY && minuteNow < times.getValue(Prayer.Maghrib)) ||
+        (dow == DayOfWeek.THURSDAY && minuteNow >= times.getValue(Prayer.Maghrib))
+    val kahfPage = q.pageOf(18, 1)
+
+    val beforeFajr = minuteNow < times.getValue(Prayer.Fajr)
+    // adhkar already finished in their time are taken off the suggestions
+    fun at(day: java.time.LocalDate, minute: Int) =
+        day.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() + minute * 60_000L
+    val night = if (beforeFajr) today.minusDays(1) else today // the evening/night the reader is in
+    fun doneSince(id: String, from: Long) = (prefs.adhkarDone[id] ?: 0L) >= from
+    val fajr = times.getValue(Prayer.Fajr)
+    val sunrise = times.getValue(Prayer.Sunrise)
+    val dhuhr = times.getValue(Prayer.Dhuhr)
+    val asr = times.getValue(Prayer.Asr)
+    val maghribM = times.getValue(Prayer.Maghrib)
+    val isha = times.getValue(Prayer.Isha)
+    val afterIsha = minuteNow >= isha || beforeFajr
+    // the last third of the night, from Maghrib to Fajr (in today's minutes; before midnight it is negative)
+    val lastThird = fajr - (fajr + 1440 - maghribM) / 3
+    val inLastThird = (beforeFajr && minuteNow >= lastThird) || (!beforeFajr && minuteNow >= lastThird + 1440)
+    val tracked = prefs.track[today.toString()].orEmpty()
+    val nightStart = at(night, isha)
+    val morningDone = doneSince("morning", at(today, fajr))
+    val eveningDone = doneSince("evening", at(night, asr))
+    val sleepDone = doneSince("sleep", nightStart)
+    return buildList {
+        // the adhkar after a prayer, for an hour after its adhan
+        listOf(Prayer.Fajr, Prayer.Dhuhr, Prayer.Asr, Prayer.Maghrib, Prayer.Isha).lastOrNull { minuteNow >= times.getValue(it) }?.let { p ->
+            val adhan = times.getValue(p)
+            if (minuteNow < adhan + 60 && !doneSince("after_prayer", at(today, adhan))) {
+                add(Suggestion(t("الأذكار بعد صلاة {0}", p.ar), t("تُقال بعد السلام من الصلاة"), AdhkarIc.afterPrayer) { nav.go(Screen.Adhkar("after_prayer")) })
+            }
+        }
+        // the night: waking, qiyam in its last third, witr, sleep, and the evening adhkar if still not said
+        if (beforeFajr && inLastThird && !doneSince("waking", at(today, 0))) {
+            add(Suggestion(t("أذكار الاستيقاظ"), t("عند الاستيقاظ من النوم"), AdhkarIc.alarm) { nav.go(Screen.Adhkar("waking")) })
+        }
+        if (inLastThird && !doneSince("qiyam", nightStart) && "qiyam" !in tracked) {
+            add(Suggestion(t("قيام الليل"), t("ثلث الليل الآخر، حتى أذان الفجر"), AdhkarIc.prayer) { nav.go(Screen.Adhkar("qiyam")) })
+        }
+        if (afterIsha && !doneSince("witr", nightStart) && "witr" !in tracked) {
+            add(Suggestion(t("صلاة الوتر"), t("من بعد العشاء إلى الفجر"), AdhkarIc.star) { nav.go(Screen.Adhkar("witr")) })
+        }
+        if (afterIsha && !sleepDone) {
+            add(Suggestion(t("أذكار النوم"), t("من بعد العشاء، عند الاضطجاع للنوم"), AdhkarIc.bed) { nav.go(Screen.Adhkar("sleep")) })
+        }
+        if ((minuteNow >= asr || beforeFajr) && !eveningDone) {
+            add(Suggestion(t("أذكار المساء"), t("تُقال من العصر إلى قبل الفجر"), AdhkarIc.moon) { nav.go(Screen.Adhkar("evening")) })
+        }
+        // the day: morning adhkar from Fajr till Asr; waking till sunrise; duha from the sun's rising till just before Dhuhr
+        if (!beforeFajr && minuteNow < sunrise && !doneSince("waking", at(today, 0))) {
+            add(Suggestion(t("أذكار الاستيقاظ"), t("عند الاستيقاظ من النوم"), AdhkarIc.alarm) { nav.go(Screen.Adhkar("waking")) })
+        }
+        if (!beforeFajr && minuteNow < asr && !morningDone) {
+            add(Suggestion(t("أذكار الصباح"), t("تُقال من الفجر إلى ما قبل العصر"), AdhkarIc.sun) { nav.go(Screen.Adhkar("morning")) })
+        }
+        if (minuteNow >= sunrise + 15 && minuteNow < dhuhr - 10 && !doneSince("duha", at(today, fajr)) && "duha" !in tracked) {
+            add(Suggestion(
+                t("صلاة الضحى"),
+                if (minuteNow >= dhuhr - 40) t("قارب وقتها على الانتهاء، تُصلّى قبيل الظهر") else t("وقتها من ارتفاع الشمس إلى قبيل الظهر"),
+                AdhkarIc.rise,
+            ) { nav.go(Screen.Adhkar("duha")) })
+        }
+        if (fridayTime) {
+            add(Suggestion(t("الصلاة على النبي ﷺ"), t("يُكثَر منها ليلة الجمعة ويومها، من مغرب الخميس إلى مغرب الجمعة"), AdhkarIc.star) { nav.go(Screen.Adhkar("salawat")) })
+            add(Suggestion(t("سورة الكهف"), t("تُقرأ يوم الجمعة، من مغرب الخميس إلى مغرب الجمعة"), AdhkarIc.book) {
+                nav.go(Screen.Mushaf(kahfPage, "18:1"))
+            })
+        }
+        // the hour of answer: the last hour of Friday before Maghrib
+        val maghrib = times.getValue(Prayer.Maghrib)
+        if (dow == DayOfWeek.FRIDAY && minuteNow in (maghrib - 60) until maghrib) {
+            add(0, Suggestion(t("ساعة الإجابة"), t("آخر ساعة من يوم الجمعة، حتى أذان المغرب"), AdhkarIc.clock) {
+                nav.go(Screen.Adhkar("friday_hour"))
+            })
+        }
+        // the occasions of the Hijri year, while they are on
+        val hd = Hijri.hijrah(if (afterMaghrib) today.plusDays(1) else today)
+        val hMonth = hd.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)
+        val hDay = hd.get(java.time.temporal.ChronoField.DAY_OF_MONTH)
+        when {
+            hMonth == 9 -> add(Suggestion(t("رمضان"), t("الصيام والقيام وليلة القدر"), AdhkarIc.moon) { nav.go(Screen.Adhkar("ramadan")) })
+            hMonth == 10 && hDay <= 3 -> add(Suggestion(t("عيد الفطر"), t("زكاة الفطر وسنن العيد وصيام ست من شوال"), AdhkarIc.star) { nav.go(Screen.Adhkar("eid_fitr")) })
+            hMonth == 12 && hDay == 9 -> add(Suggestion(t("يوم عرفة"), t("خير الدعاء دعاء يوم عرفة"), AdhkarIc.sun) { nav.go(Screen.Adhkar("arafa")) })
+            hMonth == 12 && hDay <= 13 -> add(Suggestion(t("العشر وعيد الأضحى"), t("أفضل أيام الدنيا، والأضحية وأيام التشريق"), AdhkarIc.sheep) { nav.go(Screen.Adhkar("dhul_hijja")) })
+            hMonth == 1 && hDay <= 10 -> add(Suggestion(t("عاشوراء وتاسوعاء"), t("صيام التاسع والعاشر من المحرم"), AdhkarIc.moon) { nav.go(Screen.Adhkar("ashura")) })
+        }
+    }
+
+}
+
 @Composable
 fun SectionPill(label: String, on: Boolean, onClick: () -> Unit) {
     val c = LocalColors.current
@@ -469,14 +483,14 @@ fun SectionPill(label: String, on: Boolean, onClick: () -> Unit) {
 // ---------------------------------------------------------------- the day card and its sky
 
 /** What the sky looks like at each time of day. x/y are fractions of the card. */
-private data class Sky(
+internal data class Sky(
     val top: Color, val mid: Color, val bottom: Color,
     val bodyX: Float, val bodyY: Float, val sun: Float, val moon: Float, val glowR: Float,
     val glow: Color, val sunMid: Color, val sunEdge: Color,
     val land: Color, val land2: Color, val stars: Float, val soft: Color,
 )
 
-private fun skyOf(p: Prayer): Sky = when (p) {
+internal fun skyOf(p: Prayer): Sky = when (p) {
     Prayer.Fajr -> Sky(Color(0xFF101D38), Color(0xFF2E4877), Color(0xFFC2907A), 0.28f, 0.22f, 0f, 0.75f, 70f,
         Color(0xFFF3B98A), Color(0xFFFFE2B0), Color(0xFFF6A86A), Color(0xFF1B2640), Color(0xFF131C31), 0.6f, Color(0xFFD7E1EE))
     Prayer.Sunrise -> Sky(Color(0xFF3A6AA3), Color(0xFF7FA6CF), Color(0xFFF0C08A), 0.22f, 0.83f, 1f, 0f, 95f,
@@ -491,12 +505,12 @@ private fun skyOf(p: Prayer): Sky = when (p) {
         Color(0xFFC9D8F2), Color.White, Color.White, Color(0xFF0E1830), Color(0xFF0A1226), 0.85f, Color(0xFFC7D3E6))
 }
 
-private val prayerIcons = mapOf(
+internal val prayerIcons = mapOf(
     Prayer.Fajr to AdhkarIc.rise, Prayer.Sunrise to AdhkarIc.rise, Prayer.Dhuhr to AdhkarIc.sun,
     Prayer.Asr to AdhkarIc.cloud, Prayer.Maghrib to AdhkarIc.set, Prayer.Isha to AdhkarIc.moon,
 )
 
-private val starSpots = listOf(
+internal val starSpots = listOf(
     0.11f to 0.10f, 0.26f to 0.24f, 0.43f to 0.08f, 0.60f to 0.21f, 0.75f to 0.07f, 0.34f to 0.42f,
     0.09f to 0.39f, 0.86f to 0.31f, 0.53f to 0.36f, 0.67f to 0.46f, 0.92f to 0.14f, 0.48f to 0.55f,
 )
@@ -621,7 +635,7 @@ private fun DayCard(
     }
 }
 
-private fun DrawScope.drawSun(c: Offset, glowR: Float, glow: Color, mid: Color, edge: Color, alpha: Float) {
+internal fun DrawScope.drawSun(c: Offset, glowR: Float, glow: Color, mid: Color, edge: Color, alpha: Float) {
     val r = 20.dp.toPx()
     // wide soft halo, then a tighter glow, then the disc: white-hot centre warming to the rim
     drawCircle(Brush.radialGradient(0f to glow.copy(alpha = 0.75f * alpha), 0.35f to glow.copy(alpha = 0.28f * alpha), 1f to Color.Transparent, center = c, radius = glowR), glowR, c)
@@ -633,7 +647,7 @@ private fun DrawScope.drawSun(c: Offset, glowR: Float, glow: Color, mid: Color, 
  * The moon as it is on this Hijri day: a lit textured disc with the dark part drawn over it.
  * Waxing (first half of the month) is lit on the right, waning on the left.
  */
-private fun DrawScope.drawMoon(c: Offset, r: Float, hijriDay: Int, alpha: Float, sky: Color) {
+internal fun DrawScope.drawMoon(c: Offset, r: Float, hijriDay: Int, alpha: Float, sky: Color) {
     drawCircle(Brush.radialGradient(0f to Color(0xFFDCE6F7).copy(alpha = 0.45f * alpha), 0.4f to Color(0xFFDCE6F7).copy(alpha = 0.12f * alpha), 1f to Color.Transparent, center = c, radius = r * 3f), r * 3f, c)
     val disc = Path().apply { addOval(Rect(c, r)) }
     clipPath(disc) {
@@ -664,7 +678,7 @@ private fun DrawScope.drawMoon(c: Offset, r: Float, hijriDay: Int, alpha: Float,
     }
 }
 
-private fun DrawScope.drawLand(land: Color, land2: Color) {
+internal fun DrawScope.drawLand(land: Color, land2: Color) {
     val w = size.width; val h = size.height
     val far = Path().apply {
         moveTo(0f, h * 0.86f)

@@ -41,7 +41,7 @@ import kotlin.math.abs
 /** Height the section bar takes over the bottom of each section's home. */
 val SectionBarSpace = 84.dp
 
-private val ITEM_W = 100.dp
+private val ITEM_W = 96.dp
 
 /** The two homes line up: same header height and same top-card height, so switching
  *  section leaves the card exactly where it was. */
@@ -55,7 +55,7 @@ val HomeCardHeight = 384.dp
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SectionsHost(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, section: Int, onSection: (Int) -> Unit) {
-    val pager = rememberPagerState(initialPage = section) { 2 }
+    val pager = rememberPagerState(initialPage = section) { 3 }
     val scope = rememberCoroutineScope()
     val go: (Int) -> Unit = { i ->
         scope.launch { pager.animateScrollToPage(i, animationSpec = tween(520, easing = FastOutSlowInEasing)) }
@@ -63,7 +63,7 @@ fun SectionsHost(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, section:
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { p ->
             onSection(p)
-            store.setSection(if (p == 1) "adhkar" else "quran")
+            store.setSection(when (p) { 0 -> "home"; 2 -> "adhkar"; else -> "quran" })
         }
     }
 
@@ -76,8 +76,11 @@ fun SectionsHost(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, section:
             beyondViewportPageCount = 1,
             modifier = Modifier.fillMaxSize(),
         ) { page ->
-            if (page == 0) HomeScreen(q, prefs, store, nav) { dir -> if (dir > 0) go(1) }
-            else AdhkarHomeScreen(q, prefs, store, nav) { dir -> if (dir < 0) go(0) }
+            when (page) {
+                0 -> MainHomeScreen(q, prefs, store, nav) { to -> go(to) }
+                1 -> HomeScreen(q, prefs, store, nav) { dir -> if (dir > 0) go(2) else go(0) }
+                else -> AdhkarHomeScreen(q, prefs, store, nav) { dir -> if (dir < 0) go(1) }
+            }
         }
         SectionBar(
             position = pager.currentPage + pager.currentPageOffsetFraction,
@@ -92,9 +95,10 @@ fun SectionsHost(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, section:
 @Composable
 private fun SectionBar(position: Float, modifier: Modifier, onPick: (Int) -> Unit) {
     val c = LocalColors.current
+    val home = if (c.dark) Color(0xFF6A5BB0) else Color(0xFF4A3F8C)
     val quran = c.primary // the base theme's green
     val adhkar = if (c.dark) Color(0xFF2C6496) else Color(0xFF1E4E79)
-    val pillColor = lerp(quran, adhkar, position.coerceIn(0f, 1f))
+    val pillColor = if (position <= 1f) lerp(home, quran, position.coerceIn(0f, 1f)) else lerp(quran, adhkar, (position - 1f).coerceIn(0f, 1f))
     val shape = RoundedCornerShape(28.dp)
     Box(
         modifier
@@ -114,7 +118,7 @@ private fun SectionBar(position: Float, modifier: Modifier, onPick: (Int) -> Uni
                 .background(pillColor),
         )
         Row {
-            listOf(t("القرآن"), t("الأذكار")).forEachIndexed { i, label ->
+            listOf(t("الرئيسية"), t("القرآن"), t("الأذكار")).forEachIndexed { i, label ->
                 val near = 1f - abs(position - i).coerceIn(0f, 1f) // 1 when the pill is on it
                 Box(
                     Modifier

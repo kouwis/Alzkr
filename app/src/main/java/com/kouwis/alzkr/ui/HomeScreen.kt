@@ -127,6 +127,7 @@ fun HomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSectionS
         detectHorizontalDragGestures(
             onDragEnd = {
                 if (sectionDrag > 70.dp.toPx()) { view.haptic(Haptic.Tick); toAdhkar() }
+                else if (sectionDrag < -70.dp.toPx()) { view.haptic(Haptic.Tick); onSectionSwipe(-1) }
                 sectionDrag = 0f
             },
             onDragCancel = { sectionDrag = 0f },
