@@ -120,9 +120,10 @@ fun MainHomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSect
             .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
             .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility),
     ) {
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, bottom = SectionBarSpace + 8.dp)) {
-            item {
-                Column(Modifier.then(swipe), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        // one screen, no scrolling: the prayer card and the two cards share the height there is
+        run {
+            run {
+                Column(Modifier.weight(1f).fillMaxWidth().then(swipe).padding(start = 20.dp, end = 20.dp, bottom = SectionBarSpace + 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     // the name, between the qibla and the settings
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         RoundIconButton(AdhkarIc.qibla, t("القبلة"), { nav.go(Screen.Qibla) }, tint = c.primary)
@@ -163,6 +164,7 @@ fun MainHomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSect
                         Text(t("ابحث في الأذكار والأدعية…"), color = c.muted, fontSize = 14.sp, maxLines = 1)
                     }
                     NextPrayerCard(
+                        modifier = Modifier.weight(1.15f),
                         next = if (untilIqama != null) current else next,
                         iqama = untilIqama != null,
                         clockText = clock(if (untilIqama != null && iqamaAt != null) iqamaAt else shown.getValue(next)),
@@ -170,18 +172,18 @@ fun MainHomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSect
                         scene = current, hijriDay = hijri.day, times = shown, tomorrow = showTomorrow,
                     )
                     // the mushaf, and what is due now («حان وقتها»), side by side at one size
-                    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         val page = prefs.lastPage.takeIf { it > 0 } ?: 1
                         val surah = q.surahOfPage(page)
                         Tile(
-                            Modifier.weight(1f).fillMaxHeight(), Ic.book, listOf(Color(0xFF1E5B4A), Color(0xFF3C8C70)), t("أكمل القراءة"),
+                            Modifier.weight(1f).fillMaxHeight(), Ic.book, listOf(Color(0xFF197278), Color(0xFF0F4F55)), t("أكمل القراءة"),
                             title = { SurahTitle(q, surah) }, sub = t("صفحة {0}", num(page)),
                         ) { nav.go(Screen.Mushaf(page, prefs.lastVerse.ifBlank { null })) }
                         val now = suggestions.firstOrNull()
                         Tile(
-                            Modifier.weight(1f).fillMaxHeight(), now?.icon ?: Ic.check, listOf(Color(0xFF13314B), Color(0xFF2F6380)),
+                            Modifier.weight(1f).fillMaxHeight(), now?.icon ?: Ic.check, listOf(Color(0xFF832232), Color(0xFF5A1622)),
                             if (now != null) t("حان وقتها") else t("الأذكار"),
-                            title = { Text(now?.title ?: t("أتممت أذكار هذا الوقت"), color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = 26.sp) },
+                            title = { Text(now?.title ?: t("أتممت أذكار هذا الوقت"), color = c.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
                             sub = when {
                                 now == null -> t("والحمد لله")
                                 suggestions.size > 1 -> t("و{0} غيرها", num(suggestions.size - 1))
@@ -203,62 +205,46 @@ fun MainHomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSect
 }
 
 
-/** The next prayer on the sky of the hour: its name and time large, the time left, the day's times folded below. */
+/**
+ * The next prayer on the sky of the hour: its name and time large; at the bottom «مواقيت اليوم
+ * كلها» (which opens the day's times inside the card, the card keeping its size so the sky stays
+ * still) and the time left.
+ */
 @Composable
 private fun NextPrayerCard(
+    modifier: Modifier,
     next: Prayer, iqama: Boolean, clockText: String, left: Int,
     scene: Prayer, hijriDay: Int, times: Map<Prayer, Int>, tomorrow: Boolean,
-) {    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = com.kouwis.alzkr.data.AppFonts.prayer)) {
-
+) {
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = AppFonts.prayer)) {
     val sky = skyOf(scene)
     var open by rememberSaveable { mutableStateOf(false) }
     val white = Color.White
     val soft = white.copy(alpha = 0.82f)
     val shade = TextStyle(shadow = Shadow(Color(0x55000000), Offset(0f, 2f), 8f), fontFamily = AppFonts.prayer)
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
             .drawBehind {
                 drawRect(Brush.verticalGradient(0f to sky.top, 0.6f to sky.mid, 1f to sky.bottom))
                 starSpots.forEachIndexed { i, (sx, sy) ->
                     if (sky.stars > 0f) drawCircle(white.copy(alpha = sky.stars * (0.5f + 0.4f * ((i * 37) % 10) / 10f)), radius = (0.7f + (i % 3) * 0.35f) * density, center = Offset(sx * size.width, sy * size.height * 0.7f))
                 }
-                // the sun or the moon low on the far side, the land along the bottom
-                val center = Offset((if (I18n.lang.rtl) 0.16f else 0.84f) * size.width, size.height * 0.30f)
+                // the sun or the moon high on the far side, the land along the bottom
+                val center = Offset((if (I18n.lang.rtl) 0.16f else 0.84f) * size.width, size.height * 0.26f)
                 if (sky.sun > 0.01f) drawSun(center, (sky.glowR * 0.8f).dp.toPx(), sky.glow, sky.sunMid, sky.sunEdge, sky.sun * 0.9f)
                 if (sky.moon > 0.01f) drawMoon(center, 18.dp.toPx(), hijriDay, sky.moon, sky.top)
                 drawLand(sky.land, sky.land2)
             }
-            .animateContentSize(tween(320))
-            .padding(horizontal = 20.dp, vertical = 18.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                when { iqama -> t("الإقامة"); tomorrow -> t("الصلاة القادمة · غدًا"); else -> t("الصلاة القادمة") },
-                color = soft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), style = shade,
-            )
-            Text(
-                t("بعد {0}", countdown(left)), color = Color(0xFF1B1F27), fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(white.copy(alpha = 0.86f)).padding(horizontal = 14.dp, vertical = 6.dp),
-            )
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(next.ar, color = white, fontSize = 50.sp, fontWeight = FontWeight.Bold, lineHeight = 62.sp, style = shade, modifier = Modifier.weight(1f))
-            Text(clockText, color = white, fontSize = 34.sp, fontWeight = FontWeight.Bold, style = shade)
-        }
-        Row(
-            Modifier.padding(top = 4.dp).clip(RoundedCornerShape(50)).springClick(role = Role.Button, label = t("مواقيت اليوم كلها")) { open = !open }
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(if (tomorrow) t("مواقيت الغد كلها") else t("مواقيت اليوم كلها"), color = soft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, style = shade)
-            Box(Modifier.size(22.dp).clip(CircleShape).background(white.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
-                Icon(Ic.chevronDown, null, tint = white, modifier = Modifier.size(14.dp).rotate(if (open) 180f else 0f))
-            }
-        }
+        Text(
+            when { iqama -> t("الإقامة"); tomorrow -> t("الصلاة القادمة · غدًا"); else -> t("الصلاة القادمة") },
+            color = soft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, style = shade,
+        )
+        Spacer(Modifier.weight(1f))
         if (open) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x33000000)).padding(vertical = 10.dp),
-            ) {
+            // the day's times, in place of the large name
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0x40000000)).padding(vertical = 10.dp)) {
                 listOf(Prayer.Fajr, Prayer.Sunrise, Prayer.Dhuhr, Prayer.Asr, Prayer.Maghrib, Prayer.Isha).forEach { p ->
                     val on = p == next
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -267,8 +253,27 @@ private fun NextPrayerCard(
                     }
                 }
             }
+        } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(next.ar, color = white, fontSize = 46.sp, fontWeight = FontWeight.Bold, lineHeight = 56.sp, style = shade, modifier = Modifier.weight(1f), maxLines = 1)
+            Text(clockText, color = white, fontSize = 32.sp, fontWeight = FontWeight.Bold, style = shade, maxLines = 1)
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).springClick(role = Role.Button, label = t("مواقيت اليوم كلها")) { open = !open }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(if (tomorrow) t("مواقيت الغد كلها") else t("مواقيت اليوم كلها"), color = soft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, style = shade)
+                Box(Modifier.size(22.dp).clip(CircleShape).background(white.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+                    Icon(Ic.chevronDown, null, tint = white, modifier = Modifier.size(14.dp).rotate(if (open) 180f else 0f))
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Text(
+                t("بعد {0}", countdown(left)), color = Color(0xFF0D0630), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(white.copy(alpha = 0.88f)).padding(horizontal = 14.dp, vertical = 6.dp),
+            )
+        }
     }
     }
 }
@@ -307,7 +312,7 @@ private fun NowCard(list: List<Suggestion>, onMore: () -> Unit) {
 @Composable
 private fun SurahTitle(q: QuranData, surah: Int) {
     val c = LocalColors.current
-    if (I18n.lang.rtl) SurahGlyph(surah, c.text, Modifier.fillMaxWidth().height(38.dp).padding(vertical = 2.dp)) else Text(q.surahName(surah), color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    Text(t("سورة {0}", q.surahName(surah)), color = c.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
 }
 
 /** A card with a drawn picture on top (a gradient and a large icon), a label, a title and a note. */
@@ -322,14 +327,14 @@ private fun Tile(
             .springClick(role = Role.Button, label = label, pressedScale = 0.98f, onClick = onClick).padding(10.dp),
     ) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(colors)),
+            Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(colors)),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(58.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = Color.White, modifier = Modifier.size(30.dp))
+            Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = Color.White, modifier = Modifier.size(24.dp))
             }
         }
-        Column(Modifier.padding(start = 6.dp, end = 6.dp, top = 10.dp, bottom = 4.dp)) {
+        Column(Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = 2.dp)) {
             Text(label, color = c.muted, fontSize = 13.sp, maxLines = 1)
             title()
             Text(sub, color = c.muted, fontSize = 12.sp, maxLines = 1)
@@ -343,11 +348,11 @@ private fun Tool(modifier: Modifier, icon: ImageVector, label: String, onClick: 
     val c = LocalColors.current
     Column(
         modifier.clip(RoundedCornerShape(20.dp)).background(c.card).border(1.dp, c.border, RoundedCornerShape(20.dp))
-            .springClick(role = Role.Button, label = label, pressedScale = 0.96f, onClick = onClick).padding(vertical = 14.dp),
+            .springClick(role = Role.Button, label = label, pressedScale = 0.96f, onClick = onClick).padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(c.primarySoft), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = c.primary, modifier = Modifier.size(20.dp))
+        Box(Modifier.size(36.dp).clip(CircleShape).background(c.primarySoft), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = c.primary, modifier = Modifier.size(18.dp))
         }
         Text(label, color = c.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }

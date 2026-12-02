@@ -41,22 +41,27 @@ data class AlzkrColors(
     val dark: Boolean,
 )
 
+/*
+ * The app's palette: teal #197278, night #0D0630, wine #832232, mint #C3DAC3, mist #E8EBE4.
+ * Light: mist ground, white cards, night words, teal for actions, wine for accents.
+ * Dark: the night ground, its cards a little lighter, mist words, the same teal, a lighter wine.
+ */
 val LightColors = AlzkrColors(
-    bg = Color(0xFFF6F2EA), card = Color.White, border = Color(0xFFE9E2D4), chip = Color(0xFFECE6D9),
-    text = Color(0xFF1E2A28), muted = Color(0xFF5E6B68), primary = Color(0xFF1F5E55), onPrimary = Color.White,
-    primarySoft = Color(0xFFE3EEEA), primaryLine = Color(0xFF3A7A70), gold = Color(0xFFB8893B),
-    goldSoft = Color(0xFFF4EAD7), goldText = Color(0xFF8A5F1A), heart = Color(0xFFB03A48),
-    paper = Color.White, pageOuter = Color.White, frame = Color(0xFFD9CBAE), frame2 = Color(0xFFE6DAC0),
-    ink = Color(0xFF1B1B1B), highlight = Color(0xFFF3DFC1), dark = false,
+    bg = Color(0xFFE8EBE4), card = Color.White, border = Color(0xFFD2DBD3), chip = Color(0xFFDCE4DA),
+    text = Color(0xFF0D0630), muted = Color(0xFF5B5873), primary = Color(0xFF197278), onPrimary = Color.White,
+    primarySoft = Color(0xFFD5E7D5), primaryLine = Color(0xFF3E8E94), gold = Color(0xFF832232),
+    goldSoft = Color(0xFFF1DEE0), goldText = Color(0xFF832232), heart = Color(0xFFA3333F),
+    paper = Color.White, pageOuter = Color.White, frame = Color(0xFFC3DAC3), frame2 = Color(0xFFD9E7D9),
+    ink = Color(0xFF1B1B1B), highlight = Color(0xFFC3DAC3), dark = false,
 )
 
 val DarkColors = AlzkrColors(
-    bg = Color(0xFF0F1514), card = Color(0xFF18201F), border = Color(0xFF2A3533), chip = Color(0xFF222B29),
-    text = Color(0xFFE8E2D4), muted = Color(0xFF9AA6A3), primary = Color(0xFF2C7166), onPrimary = Color.White,
-    primarySoft = Color(0xFF1E3A35), primaryLine = Color(0xFF3E8579), gold = Color(0xFFC9A05A),
-    goldSoft = Color(0xFF3A3020), goldText = Color(0xFFE2C287), heart = Color(0xFFE07A86),
-    paper = Color(0xFF161D1C), pageOuter = Color(0xFF0F1514), frame = Color(0xFF33403D), frame2 = Color(0xFF26302E),
-    ink = Color(0xFFE8E2D4), highlight = Color(0xFF3A4A3F), dark = true,
+    bg = Color(0xFF0D0630), card = Color(0xFF1A1442), border = Color(0xFF2B2459), chip = Color(0xFF231C4E),
+    text = Color(0xFFE8EBE4), muted = Color(0xFFA6A8BC), primary = Color(0xFF1F8A91), onPrimary = Color.White,
+    primarySoft = Color(0xFF143A4C), primaryLine = Color(0xFF41A3A9), gold = Color(0xFFD9707C),
+    goldSoft = Color(0xFF3A1733), goldText = Color(0xFFE79BA4), heart = Color(0xFFE07A86),
+    paper = Color(0xFF130C3A), pageOuter = Color(0xFF0D0630), frame = Color(0xFF2E2763), frame2 = Color(0xFF231C4E),
+    ink = Color(0xFFE8EBE4), highlight = Color(0xFF24485A), dark = true,
 )
 
 val LocalColors = staticCompositionLocalOf { LightColors }
@@ -187,14 +192,15 @@ object Ic {
     val refresh = make("refresh", "M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5")
 }
 
-/** The Adhkar section: the same look as the Quran section, blue instead of green. */
+/** The Adhkar section: the same look as the Quran section, in wine instead of teal. */
 @Composable
 fun AdhkarTheme(content: @Composable () -> Unit) {
     val base = LocalColors.current
+    // the adhkar in the palette's wine
     val c = if (base.dark) base.copy(
-        primary = Color(0xFF2C6496), primarySoft = Color(0xFF1D2B39), primaryLine = Color(0xFF4F8BC4),
+        primary = Color(0xFFA83A4A), primarySoft = Color(0xFF3A1733), primaryLine = Color(0xFFD9707C),
     ) else base.copy(
-        primary = Color(0xFF1E4E79), primarySoft = Color(0xFFE3ECF5), primaryLine = Color(0xFF3C6E9A),
+        primary = Color(0xFF832232), primarySoft = Color(0xFFF1DEE0), primaryLine = Color(0xFFA3444F),
     )
     CompositionLocalProvider(LocalColors provides c, content = content)
 }

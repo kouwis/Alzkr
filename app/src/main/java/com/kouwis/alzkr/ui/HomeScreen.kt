@@ -209,14 +209,7 @@ fun HomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSectionS
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         NumberBadge(r.n)
-                        if (r.surah > 0 && com.kouwis.alzkr.data.I18n.lang.rtl) {
-                            // the name in the mushaf's calligraphy, centred on the number; its details on the far side
-                            SurahGlyph(r.surah, c.text, Modifier.weight(1f).height(40.dp))
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(r.sub, color = c.muted, fontSize = 12.sp, maxLines = 1)
-                                Text(t("ص {0}", num(r.page)), color = c.muted, fontSize = 12.sp)
-                            }
-                        } else {
+                        run {
                             Column(Modifier.weight(1f)) {
                                 Text(r.title, color = c.text, fontSize = 20.sp, fontFamily = if (r.quran) AppFonts.hafs else AppFonts.title, fontWeight = if (r.quran) null else FontWeight.Bold, maxLines = 1)
                                 Text(r.sub, color = c.muted, fontSize = 12.sp, maxLines = 1)
