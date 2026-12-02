@@ -202,12 +202,13 @@ fun MainHomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSect
 private fun NextPrayerCard(
     next: Prayer, iqama: Boolean, clockText: String, left: Int,
     scene: Prayer, hijriDay: Int, times: Map<Prayer, Int>, tomorrow: Boolean,
-) {
+) {    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = com.kouwis.alzkr.data.AppFonts.prayer)) {
+
     val sky = skyOf(scene)
     var open by rememberSaveable { mutableStateOf(false) }
     val white = Color.White
     val soft = white.copy(alpha = 0.82f)
-    val shade = TextStyle(shadow = Shadow(Color(0x55000000), Offset(0f, 2f), 8f))
+    val shade = TextStyle(shadow = Shadow(Color(0x55000000), Offset(0f, 2f), 8f), fontFamily = AppFonts.prayer)
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
             .drawBehind {
@@ -263,6 +264,7 @@ private fun NextPrayerCard(
         }
         Spacer(Modifier.height(18.dp))
     }
+    }
 }
 
 /** «حان وقتها»: the first thing that fits this moment, and a way to the rest. */
@@ -300,7 +302,7 @@ private fun NowCard(list: List<Suggestion>, onMore: () -> Unit) {
 private fun SurahTitle(q: QuranData, surah: Int) {
     val c = LocalColors.current
     if (I18n.lang.rtl) Text(
-        AppFonts.surahNameChar(surah).toString(), color = c.text, fontSize = 28.sp, lineHeight = 40.sp, fontFamily = AppFonts.surahNames, maxLines = 1,
+        AppFonts.surahNameChar(surah).toString(), color = c.text, fontSize = 36.sp, lineHeight = 54.sp, fontFamily = AppFonts.surahNames, maxLines = 1,
         style = TextStyle(textDirection = TextDirection.Ltr),
     ) else Text(q.surahName(surah), color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
 }

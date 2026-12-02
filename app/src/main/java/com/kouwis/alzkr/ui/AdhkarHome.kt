@@ -522,7 +522,8 @@ private fun DayCard(
     current: Prayer, next: Prayer, times: Map<Prayer, Int>, untilNext: Int, tomorrow: Boolean = false,
     iqama: Triple<Prayer, Int, Int>? = null, // (prayer, iqama minute, seconds left)
     scene: Prayer, hijriDay: Int, onPick: (Prayer) -> Unit,
-) {
+) {    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = com.kouwis.alzkr.data.AppFonts.prayer)) {
+
     val target = skyOf(scene)
     val spec = tween<Color>(900)
     val fspec = tween<Float>(900)
@@ -632,6 +633,7 @@ private fun DayCard(
                 }
             }
         }
+    }
     }
 }
 

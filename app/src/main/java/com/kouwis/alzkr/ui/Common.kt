@@ -137,10 +137,11 @@ fun NumberBadge(n: String) {
             .size(34.dp)
             .rotate(45f)
             .clip(RoundedCornerShape(9.dp))
-            .background(c.primarySoft),
+            // the logo's colours: its navy, its gold
+            .background(Color(0xFF13314B)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(n, color = c.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.rotate(-45f))
+        Text(n, color = Color(0xFFD9BC7E), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.rotate(-45f))
     }
 }
 

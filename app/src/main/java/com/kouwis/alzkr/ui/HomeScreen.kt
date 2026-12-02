@@ -144,11 +144,11 @@ fun HomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSectionS
             item {
                 // swiping the top part (continue card, ward) moves between sections: القرآن → الأذكار
                 Column(Modifier.then(swipeSection).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(HomeHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(t("القرآن الكريم"), color = c.text, fontSize = 30.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
-                            Text(t("مصحف المدينة · رواية حفص"), color = c.muted, fontSize = 13.sp)
-                        }
+                    // the name on its own line (never broken in two), the print and the buttons under it
+                    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                        Text(t("القرآن الكريم"), color = c.text, fontSize = 28.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(t("مصحف المدينة · رواية حفص"), color = c.muted, fontSize = 13.sp, maxLines = 2, modifier = Modifier.weight(1f).padding(end = 8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             RoundIconButton(Ic.search, t("بحث"), { nav.go(Screen.Search) })
                             RoundIconButton(Ic.bookmarkFilled, t("العلامات"), { nav.go(Screen.Bookmarks) }, tint = c.gold)
@@ -156,6 +156,7 @@ fun HomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSectionS
                             RoundIconButton(Ic.pen, t("مراجعة الحفظ"), { nav.go(Screen.Mistakes) }, tint = c.heart)
                             RoundIconButton(Ic.settings, t("الإعدادات"), { nav.go(Screen.Settings) })
                         }
+                    }
                     }
                     ContinueCard(q, prefs, nav,
                         onTafsir = { scope.launch { store.setTafsir(!prefs.tafsirOn) } },
@@ -208,7 +209,7 @@ fun HomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSectionS
                         Column(Modifier.weight(1f)) {
                             // a surah's name in the mushaf's calligraphy (in Arabic; the other languages read it in letters)
                             if (r.surah > 0 && com.kouwis.alzkr.data.I18n.lang.rtl) Text(
-                                AppFonts.surahNameChar(r.surah).toString(), color = c.text, fontSize = 30.sp, lineHeight = 44.sp,
+                                AppFonts.surahNameChar(r.surah).toString(), color = c.text, fontSize = 40.sp, lineHeight = 60.sp,
                                 fontFamily = AppFonts.surahNames, maxLines = 1,
                                 style = androidx.compose.ui.text.TextStyle(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
                             )
