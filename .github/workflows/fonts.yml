@@ -16,7 +16,7 @@ jobs:
           mkdir out
           curl -sL -o rp.ttf "https://github.com/google/fonts/raw/main/ofl/readexpro/ReadexPro%5BHEXP%2Cwght%5D.ttf"
           curl -sL -o out/OFL-readexpro.txt "https://github.com/google/fonts/raw/main/ofl/readexpro/OFL.txt"
-          for w in 400 500 600 700; do
+          for w in 200 300 400 500 600 700; do
             fonttools varLib.instancer rp.ttf wght=$w HEXP=0 -o out/readex_$w.ttf --update-name-table || fonttools varLib.instancer rp.ttf wght=$w HEXP=0 -o out/readex_$w.ttf
           done
           ls -la out
