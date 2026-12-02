@@ -95,9 +95,9 @@ fun SectionsHost(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, section:
 @Composable
 private fun SectionBar(position: Float, modifier: Modifier, onPick: (Int) -> Unit) {
     val c = LocalColors.current
-    val home = if (c.dark) Color(0xFF135B60) else Color(0xFF082E31)
-    val quran = c.primary // the teal
-    val adhkar = if (c.dark) Color(0xFF5AA6A6) else Color(0xFF0E4448)
+    val home = if (c.dark) Color(0xFF6F252E) else Color(0xFF36171B)
+    val quran = c.primary // the red
+    val adhkar = if (c.dark) Color(0xFF8A2D3A) else Color(0xFF6F252E)
     val pillColor = if (position <= 1f) lerp(home, quran, position.coerceIn(0f, 1f)) else lerp(quran, adhkar, (position - 1f).coerceIn(0f, 1f))
     val shape = RoundedCornerShape(28.dp)
     Box(

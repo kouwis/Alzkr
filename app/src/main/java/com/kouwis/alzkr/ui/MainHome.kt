@@ -166,12 +166,12 @@ fun MainHomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSect
                         val page = prefs.lastPage.takeIf { it > 0 } ?: 1
                         val surah = q.surahOfPage(page)
                         Tile(
-                            Modifier.weight(1f).fillMaxHeight(), Ic.book, listOf(Color(0xFF2E8B8F), Color(0xFF135B60)), t("أكمل القراءة"),
+                            Modifier.weight(1f).fillMaxHeight(), Ic.book, listOf(Color(0xFFA63A49), Color(0xFF6F252E)), t("أكمل القراءة"),
                             title = { SurahTitle(q, surah) }, sub = t("صفحة {0}", num(page)),
                         ) { nav.go(Screen.Mushaf(page, prefs.lastVerse.ifBlank { null })) }
                         val now = suggestions.firstOrNull()
                         Tile(
-                            Modifier.weight(1f).fillMaxHeight(), now?.icon ?: Ic.check, listOf(Color(0xFF135B60), Color(0xFF082E31)),
+                            Modifier.weight(1f).fillMaxHeight(), now?.icon ?: Ic.check, listOf(Color(0xFF6F252E), Color(0xFF36171B)),
                             if (now != null) t("حان وقتها") else t("الأذكار"),
                             title = { Text(now?.title ?: t("أتممت أذكار هذا الوقت"), color = c.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
                             sub = when {
@@ -208,7 +208,6 @@ private fun NextPrayerCard(
 ) {
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = AppFonts.prayer)) {
     val sky = skyOf(scene)
-    val LocalColorsDark = LocalColors.current.dark
     var open by rememberSaveable { mutableStateOf(false) }
     val white = Color.White
     val soft = white.copy(alpha = 0.82f)
@@ -216,17 +215,15 @@ private fun NextPrayerCard(
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
             .drawBehind {
-                val dark = LocalColorsDark
-                val (t0, t1, t2) = if (dark) Triple(Color(0xFF082E31), Color(0xFF135B60), Color(0xFF5AA6A6)) else Triple(Color(0xFF0E4448), Color(0xFF197278), Color(0xFF8FC4C1))
-                drawRect(Brush.verticalGradient(0f to t0, 0.6f to t1, 1f to t2))
+                drawRect(Brush.verticalGradient(0f to sky.top, 0.6f to sky.mid, 1f to sky.bottom))
                 starSpots.forEachIndexed { i, (sx, sy) ->
                     if (sky.stars > 0f) drawCircle(white.copy(alpha = sky.stars * (0.5f + 0.4f * ((i * 37) % 10) / 10f)), radius = (0.7f + (i % 3) * 0.35f) * density, center = Offset(sx * size.width, sy * size.height * 0.7f))
                 }
                 // the sun or the moon high on the far side, the land along the bottom
                 val center = Offset((if (I18n.lang.rtl) 0.16f else 0.84f) * size.width, size.height * 0.26f)
-                if (sky.sun > 0.01f) drawSun(center, (sky.glowR * 0.8f).dp.toPx(), Color(0xFFE0F2F0), Color(0xFFF1F9F8), Color(0xFFC3E0DD), sky.sun * 0.9f)
-                if (sky.moon > 0.01f) drawMoon(center, 18.dp.toPx(), hijriDay, sky.moon, t0)
-                drawLand(if (dark) Color(0xFF082E31) else Color(0xFF135B60), if (dark) Color(0xFF041D20) else Color(0xFF0E4448))
+                if (sky.sun > 0.01f) drawSun(center, (sky.glowR * 0.8f).dp.toPx(), sky.glow, sky.sunMid, sky.sunEdge, sky.sun * 0.9f)
+                if (sky.moon > 0.01f) drawMoon(center, 18.dp.toPx(), hijriDay, sky.moon, sky.top)
+                drawLand(sky.land, sky.land2)
             }
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
@@ -263,7 +260,7 @@ private fun NextPrayerCard(
             }
             Spacer(Modifier.weight(1f))
             Text(
-                t("بعد {0}", countdown(left)), color = Color(0xFF041D20), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                t("بعد {0}", countdown(left)), color = Color(0xFF271114), fontSize = 14.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(white.copy(alpha = 0.88f)).padding(horizontal = 14.dp, vertical = 6.dp),
             )
         }

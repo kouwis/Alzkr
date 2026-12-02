@@ -42,27 +42,28 @@ data class AlzkrColors(
 )
 
 /*
- * One hue: the teal #197278, from its darkest (#041D20) to its palest (#F1F6F5).
- * 950 #041D20 · 900 #082E31 · 800 #0E4448 · 700 #135B60 · 600 #197278 · 500 #2E8B8F
- * 400 #5AA6A6 · 300 #8FC4C1 · 200 #C3E0DD · 100 #E0EEEC · 50 #F1F6F5
- * Light: the palest ground, white cards, the darkest words. Dark: the darkest ground, the palest words.
+ * One hue, a deep red, from its darkest to its palest:
+ * 950 #271114 · 900 #36171B · 800 #521F25 · 700 #6F252E · 600 #8A2D3A · 500 #A63A49
+ * 400 #AD6670 · 300 #BC9A9E · 200 #D8CACC · 100 #EBE5E6 · 50 #F7F5F5
+ * Light: the palest ground, white cards, the darkest words. Dark: a plain near-black ground and
+ * grey cards (not the red), pale words, the red for what is pressed or marked.
  */
 val LightColors = AlzkrColors(
-    bg = Color(0xFFF1F6F5), card = Color.White, border = Color(0xFFE0EEEC), chip = Color(0xFFE0EEEC),
-    text = Color(0xFF041D20), muted = Color(0xFF4E6A6C), primary = Color(0xFF197278), onPrimary = Color.White,
-    primarySoft = Color(0xFFE0EEEC), primaryLine = Color(0xFF2E8B8F), gold = Color(0xFF135B60),
-    goldSoft = Color(0xFFC3E0DD), goldText = Color(0xFF0E4448), heart = Color(0xFF135B60),
-    paper = Color.White, pageOuter = Color.White, frame = Color(0xFFC3E0DD), frame2 = Color(0xFFE0EEEC),
-    ink = Color(0xFF1B1B1B), highlight = Color(0xFFC3E0DD), dark = false,
+    bg = Color(0xFFF7F5F5), card = Color.White, border = Color(0xFFEBE5E6), chip = Color(0xFFEBE5E6),
+    text = Color(0xFF271114), muted = Color(0xFF6F5A5D), primary = Color(0xFF8A2D3A), onPrimary = Color.White,
+    primarySoft = Color(0xFFEBE5E6), primaryLine = Color(0xFFA63A49), gold = Color(0xFF6F252E),
+    goldSoft = Color(0xFFD8CACC), goldText = Color(0xFF521F25), heart = Color(0xFF8A2D3A),
+    paper = Color.White, pageOuter = Color.White, frame = Color(0xFFD8CACC), frame2 = Color(0xFFEBE5E6),
+    ink = Color(0xFF1B1B1B), highlight = Color(0xFFD8CACC), dark = false,
 )
 
 val DarkColors = AlzkrColors(
-    bg = Color(0xFF041D20), card = Color(0xFF0A2B2E), border = Color(0xFF12393D), chip = Color(0xFF0E3337),
-    text = Color(0xFFE0EEEC), muted = Color(0xFF8AB0B1), primary = Color(0xFF2E8B8F), onPrimary = Color.White,
-    primarySoft = Color(0xFF123E42), primaryLine = Color(0xFF5AA6A6), gold = Color(0xFF8FC4C1),
-    goldSoft = Color(0xFF12393D), goldText = Color(0xFFC3E0DD), heart = Color(0xFF8FC4C1),
-    paper = Color(0xFF06262A), pageOuter = Color(0xFF041D20), frame = Color(0xFF1A4A4E), frame2 = Color(0xFF12393D),
-    ink = Color(0xFFE0EEEC), highlight = Color(0xFF1D5458), dark = true,
+    bg = Color(0xFF121212), card = Color(0xFF1E1E1E), border = Color(0xFF2E2E2E), chip = Color(0xFF282828),
+    text = Color(0xFFEBE5E6), muted = Color(0xFFA9A3A4), primary = Color(0xFFA63A49), onPrimary = Color.White,
+    primarySoft = Color(0xFF3A1C21), primaryLine = Color(0xFFAD6670), gold = Color(0xFFBC9A9E),
+    goldSoft = Color(0xFF3A1C21), goldText = Color(0xFFD8CACC), heart = Color(0xFFBC9A9E),
+    paper = Color(0xFF181818), pageOuter = Color(0xFF121212), frame = Color(0xFF3A2A2C), frame2 = Color(0xFF2A2224),
+    ink = Color(0xFFEBE5E6), highlight = Color(0xFF4A2A2F), dark = true,
 )
 
 val LocalColors = staticCompositionLocalOf { LightColors }
@@ -197,11 +198,11 @@ object Ic {
 @Composable
 fun AdhkarTheme(content: @Composable () -> Unit) {
     val base = LocalColors.current
-    // the adhkar a shade deeper in the same teal
+    // the adhkar a shade deeper in the same red
     val c = if (base.dark) base.copy(
-        primary = Color(0xFF5AA6A6), primarySoft = Color(0xFF12393D), primaryLine = Color(0xFF8FC4C1),
+        primary = Color(0xFF8A2D3A), primarySoft = Color(0xFF3A1C21), primaryLine = Color(0xFFAD6670),
     ) else base.copy(
-        primary = Color(0xFF0E4448), primarySoft = Color(0xFFC3E0DD), primaryLine = Color(0xFF135B60),
+        primary = Color(0xFF6F252E), primarySoft = Color(0xFFEBE5E6), primaryLine = Color(0xFF8A2D3A),
     )
     CompositionLocalProvider(LocalColors provides c, content = content)
 }
