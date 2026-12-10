@@ -237,21 +237,22 @@ fun AdhkarHomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSe
             .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
             .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility),
     ) {
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = SectionBarSpace)) {
+        // the header stays put (both homes alike): only what is under it scrolls
+        Row(Modifier.then(swipeSection).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp).height(HomeHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 6.dp)) {
+                Text(t("الأذكار"), color = c.text, fontSize = fixedSp(25f), fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
+                Text(t("حصن المسلم · مواقيت الصلاة"), color = c.muted, fontSize = fixedSp(11.5f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                RoundIconButton(AdhkarIc.beads, t("السبحة"), { nav.go(Screen.Tasbih) }, tint = c.primary, size = 40.dp)
+                RoundIconButton(AdhkarIc.qibla, t("القبلة"), { nav.go(Screen.Qibla) }, tint = c.primary, size = 40.dp)
+                RoundIconButton(Ic.search, t("بحث"), { nav.go(Screen.AdhkarSearch) }, size = 40.dp)
+                RoundIconButton(Ic.settings, t("الإعدادات"), { nav.go(Screen.Settings) }, size = 40.dp)
+            }
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 16.dp, bottom = SectionBarSpace)) {
             item {
                 Column(Modifier.then(swipeSection).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(HomeHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f).padding(end = 6.dp)) {
-                            Text(t("الأذكار"), color = c.text, fontSize = fixedSp(30f), fontFamily = AppFonts.title, fontWeight = FontWeight.Bold)
-                            Text(t("حصن المسلم · مواقيت الصلاة"), color = c.muted, fontSize = fixedSp(11.5f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            RoundIconButton(AdhkarIc.beads, t("السبحة"), { nav.go(Screen.Tasbih) }, tint = c.primary, size = 40.dp)
-                            RoundIconButton(AdhkarIc.qibla, t("القبلة"), { nav.go(Screen.Qibla) }, tint = c.primary, size = 40.dp)
-                            RoundIconButton(Ic.search, t("بحث"), { nav.go(Screen.AdhkarSearch) }, size = 40.dp)
-                            RoundIconButton(Ic.settings, t("الإعدادات"), { nav.go(Screen.Settings) }, size = 40.dp)
-                        }
-                    }
                     DayCard(
                         weekday = hijri.weekday,
                         hijriLine = Hijri.hijriText(hijri),

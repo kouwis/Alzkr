@@ -143,25 +143,25 @@ fun HomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSectionS
     }
 
     Column(Modifier.fillMaxSize().background(c.bg).windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBarsIgnoringVisibility).windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.navigationBarsIgnoringVisibility)) {
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = SectionBarSpace)) {
+        // the header stays put (both homes alike): only what is under it scrolls
+        Row(Modifier.then(swipeSection).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp).height(HomeHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 6.dp)) {
+                Text(t("القرآن الكريم"), color = c.text, fontSize = fixedSp(25f), fontFamily = AppFonts.title, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                Text(t("مصحف المدينة · رواية حفص"), color = c.muted, fontSize = fixedSp(11.5f), maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                RoundIconButton(Ic.search, t("بحث"), { nav.go(Screen.Search) }, size = 40.dp)
+                RoundIconButton(Ic.bookmarkFilled, t("العلامات"), { nav.go(Screen.Bookmarks) }, tint = c.gold, size = 40.dp)
+                // favourites open from the bookmarks screen
+                RoundIconButton(Ic.pen, t("مراجعة الحفظ"), { nav.go(Screen.Mistakes) }, tint = c.heart, size = 40.dp)
+                RoundIconButton(Ic.settings, t("الإعدادات"), { nav.go(Screen.Settings) }, size = 40.dp)
+            }
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 16.dp, bottom = SectionBarSpace)) {
             item {
                 // swiping the top part (continue card, ward) moves between sections: القرآن → الأذكار
                 Column(Modifier.then(swipeSection).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    // like the adhkar home: the name and the print on the right, the buttons level with them
-                    Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(HomeHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f).padding(end = 6.dp)) {
-                            Text(t("القرآن الكريم"), color = c.text, fontSize = fixedSp(25f), fontFamily = AppFonts.title, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                            Text(t("مصحف المدينة · رواية حفص"), color = c.muted, fontSize = fixedSp(11.5f), maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            RoundIconButton(Ic.search, t("بحث"), { nav.go(Screen.Search) }, size = 40.dp)
-                            RoundIconButton(Ic.bookmarkFilled, t("العلامات"), { nav.go(Screen.Bookmarks) }, tint = c.gold, size = 40.dp)
-                            // favourites open from the bookmarks screen
-                            RoundIconButton(Ic.pen, t("مراجعة الحفظ"), { nav.go(Screen.Mistakes) }, tint = c.heart, size = 40.dp)
-                            RoundIconButton(Ic.settings, t("الإعدادات"), { nav.go(Screen.Settings) }, size = 40.dp)
-                        }
-                    }
                     ContinueCard(q, prefs, nav,
                         onTafsir = { scope.launch { store.setTafsir(!prefs.tafsirOn) } },
                         onTajweed = {
