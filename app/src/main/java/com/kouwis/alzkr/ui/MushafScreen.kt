@@ -258,26 +258,15 @@ fun MushafScreen(
                 onPage = { currentPage = it },
                 onLongPressVerse = { selected = it },
                 onTap = onTap,
-                onBack = { nav.back() },
             )
             AnimatedVisibility(
-                visible = prefs.tafsirOn || prefs.translationOn,
+                visible = prefs.tafsirOn,
                 enter = slideInVertically(tween(450)) { it } + fadeIn(tween(450)),
                 exit = slideOutVertically(tween(350)) { it } + fadeOut(tween(350)),
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) {
-                StudyPanel(q, currentPage, tj, prefs.tafsirOn || !prefs.translationOn, prefs.translationOn, selected, Modifier.align(Alignment.BottomCenter))
+                StudyPanel(q, currentPage, tj, true, false, selected, Modifier.align(Alignment.BottomCenter))
             }
-        }
-
-        // the verse view: the same small way back, at the top corner, while the bars are hidden
-        if (verseMode && !barsVisible) {
-            Box(
-                Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.displayCutout).padding(start = 8.dp, top = 8.dp)
-                    .size(40.dp).clip(CircleShape).background(c.paper.copy(alpha = 0.85f))
-                    .springClick(label = t("رجوع")) { nav.back() },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Ic.back, t("رجوع"), tint = c.muted, modifier = Modifier.size(20.dp)) }
         }
 
         AnimatedVisibility(
@@ -667,7 +656,6 @@ private fun AyahActions(
         ActionItem(if (isBookmarked) Ic.bookmarkFilled else Ic.bookmark, t("علامة"), Color(0xFFE9C77B), onBookmark, Haptic.Confirm)
         ActionItem(Ic.pen, t("مراجعة"), if (isMistake) Color(0xFFF08C7E) else Color.White, onMistake)
         ActionItem(Ic.book, t("تفسير"), Color.White, onTafsir)
-        ActionItem(Ic.translate, t("ترجمة"), Color.White, onTranslation)
         ActionItem(Ic.copy, t("نسخ"), Color.White, onCopy)
         ActionItem(Ic.share, t("مشاركة"), Color.White, onShare)
     }

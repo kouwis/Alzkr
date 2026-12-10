@@ -5,8 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 /**
- * «حجم خط المصحف»: four steps for the verse-by-verse view. A printed page keeps its fifteen
- * lines filling the width (with its margins), so its size is set by the screen.
+ * «حجم خط المصحف»: four steps. Above «عادي» the pages reflow their own words larger (see ReflowPage),
+ * and the verse-by-verse view grows too.
  */
 object MushafSize {
     var level by androidx.compose.runtime.mutableIntStateOf(0)
@@ -18,9 +18,9 @@ object MushafSize {
 
     private fun sp(c: Context) = c.getSharedPreferences("display", Context.MODE_PRIVATE)
     /** «معاني الكلمات»: the meanings of the page's uncommon words under its text. */
-    var meanings by androidx.compose.runtime.mutableStateOf(true)
+    var meanings by androidx.compose.runtime.mutableStateOf(false)
         private set
-    fun load(c: Context) { level = sp(c).getInt("mushafSize", 0).coerceIn(0, 3); meanings = sp(c).getBoolean("meanings", true) }
-    fun showMeanings(c: Context, on: Boolean) { sp(c).edit().putBoolean("meanings", on).apply(); meanings = on }
+    fun load(c: Context) { level = sp(c).getInt("mushafSize", 0).coerceIn(0, 3); meanings = sp(c).getBoolean("meanings2", false) }
+    fun showMeanings(c: Context, on: Boolean) { sp(c).edit().putBoolean("meanings2", on).apply(); meanings = on }
     fun choose(c: Context, l: Int) { sp(c).edit().putInt("mushafSize", l).apply(); level = l.coerceIn(0, 3) }
 }

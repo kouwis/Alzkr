@@ -122,7 +122,6 @@ fun VerseList(
                     }
                     QuranVerse(q, s, a, fontSize = 30.sp * com.kouwis.alzkr.data.MushafSize.verseScale)
                     if (prefs.tafsirOn) Inline(t("التفسير"), c.primary, q.tafsirOf(s, a))
-                    if (prefs.translationOn) Inline(t("الترجمة"), c.goldText, q.translationOf(s, a))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "${q.surahName(s)} · ${quranNum(a)}", color = c.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,

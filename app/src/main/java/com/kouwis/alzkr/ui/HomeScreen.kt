@@ -82,7 +82,7 @@ fun HomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSectionS
 
     val rows = remember(tab) {
         when (tab) {
-            0 -> q.surahs.map { Row4(num(it.n), it.name, t("{0} · {1} آية", t(it.type), num(it.ayahs)), it.page, "${it.n}:1", surah = it.n) }
+            0 -> q.surahs.map { Row4(num(it.n), com.kouwis.alzkr.data.SurahNamesAr.of(it.n) ?: it.name, t("{0} · {1} آية", t(it.type), num(it.ayahs)), it.page, "${it.n}:1", surah = it.n) }
             1 -> q.meta.rub.map { r ->
                 val hizb = (r.n - 1) / 4 + 1
                 val quarter = listOf("", t("ربع "), t("نصف "), t("ثلاثة أرباع "))[(r.n - 1) % 4]
@@ -163,7 +163,6 @@ fun HomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSectionS
                     }
                     ContinueCard(q, prefs, nav,
                         onTafsir = { scope.launch { store.setTafsir(!prefs.tafsirOn) } },
-                        onTranslation = { scope.launch { store.setTranslation(!prefs.translationOn) } },
                         onTajweed = {
                             if (!prefs.tajweedOn) {
                                 com.kouwis.alzkr.data.TajweedFonts.prefetchAll(context)
@@ -250,13 +249,12 @@ private fun ContinueCard(
     prefs: AppPrefs,
     nav: Nav,
     onTafsir: () -> Unit,
-    onTranslation: () -> Unit,
     onTajweed: () -> Unit,
     onLegend: () -> Unit,
 ) {
     // the switches flip at once; the setting is saved in the background
     var tafsirL by remember(prefs.tafsirOn) { mutableStateOf(prefs.tafsirOn) }
-    var translationL by remember(prefs.translationOn) { mutableStateOf(prefs.translationOn) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     var tajweedL by remember(prefs.tajweedOn) { mutableStateOf(prefs.tajweedOn) }
     val c = LocalColors.current
     val page = if (prefs.lastPage in 1..604) prefs.lastPage else 1
@@ -392,7 +390,10 @@ private fun ContinueCard(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
             ToggleChip(t("التفسير"), Ic.book, tafsirL, { tafsirL = !tafsirL; onTafsir() }, Modifier.weight(1f))
-            ToggleChip(t("الترجمة"), Ic.translate, translationL, { translationL = !translationL; onTranslation() }, Modifier.weight(1f))
+            // «المعاني»: the meanings of the page's uncommon words under its text
+            ToggleChip(t("المعاني"), Ic.lines, com.kouwis.alzkr.data.MushafSize.meanings, {
+                com.kouwis.alzkr.data.MushafSize.showMeanings(context, !com.kouwis.alzkr.data.MushafSize.meanings)
+            }, Modifier.weight(1f))
             ToggleChip(t("المجوّد"), Ic.tajweed, tajweedL, { tajweedL = !tajweedL; onTajweed() }, Modifier.weight(1f))
         }
     }

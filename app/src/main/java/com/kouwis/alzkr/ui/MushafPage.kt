@@ -82,6 +82,7 @@ fun MushafPage(
     mistakes: Map<String, Set<Int>> = emptyMap(),
     meanings: Boolean = com.kouwis.alzkr.data.MushafSize.meanings,
     onBack: (() -> Unit)? = null,
+    reflow: Boolean = true,
 ) {
     val c = LocalColors.current
     Column(
@@ -89,7 +90,7 @@ fun MushafPage(
             .background(c.paper)
             .padding(horizontal = 22.dp, vertical = 8.dp),
     ) {
-        PageCanvas(q, page, selected, focus, tajweed, onLongPressVerse, onTap, Modifier.weight(1f).fillMaxWidth(), mistakes, meanings, onBack)
+        PageCanvas(q, page, selected, focus, tajweed, onLongPressVerse, onTap, Modifier.weight(1f).fillMaxWidth(), mistakes, meanings, onBack, reflow)
     }
 }
 
@@ -106,6 +107,7 @@ private fun PageCanvas(
     mistakes: Map<String, Set<Int>> = emptyMap(),
     meanings: Boolean = false,
     onBack: (() -> Unit)? = null,
+    reflow: Boolean = true,
 ) {
     val c = LocalColors.current
     val haptics = LocalHapticFeedback.current
@@ -138,6 +140,13 @@ private fun PageCanvas(
             }
             glowAlpha.animateTo(0.85f, tween(500))
         }
+    }
+    // a larger «حجم خط المصحف»: the page's own words, in its own font, set larger and flowing
+    // (the page keeps its content; it scrolls instead of keeping the print's fifteen lines)
+    val big = com.kouwis.alzkr.data.MushafSize.level
+    if (big > 0 && tf != null && reflow) {
+        ReflowPage(q, page, tf, useTajweed, big, selected, focus, mistakes, onLongPressVerse, onTap, meanings, modifier)
+        return
     }
     BoxWithConstraints(modifier) {
         val w = constraints.maxWidth.toFloat()
@@ -208,8 +217,7 @@ private fun PageCanvas(
             drawIntoCanvas { canvas ->
                 val nc = canvas.nativeCanvas
                 labelPaint.textAlign = Paint.Align.RIGHT
-                // with the back button at the corner, the surah name moves in beside it
-                nc.drawText(surahLabel, if (onBack != null) size.width - 26.dp.toPx() else size.width, layout.headerBaseline, labelPaint)
+                nc.drawText(surahLabel, size.width, layout.headerBaseline, labelPaint)
                 labelPaint.textAlign = Paint.Align.LEFT
                 nc.drawText(juzLabel, 0f, layout.headerBaseline, labelPaint)
                 // which side of the open mushaf the page is on (odd: the right page), at the top in the middle;
@@ -238,25 +246,6 @@ private fun PageCanvas(
                 }
             }
         }
-        // back out of the mushaf without first bringing up the bars: a small arrow at the header's corner
-        if (onBack != null) {
-            val density = androidx.compose.ui.platform.LocalDensity.current
-            val midY = layout.headerBaseline - layout.labelSize * 0.35f
-            val boxPx = with(density) { 36.dp.toPx() }
-            androidx.compose.foundation.layout.Box(
-                Modifier
-                    .absoluteOffset(
-                        x = with(density) { w.toDp() } - 26.dp, // its centre 30dp in from the screen's edge
-                        y = with(density) { (midY - boxPx / 2f).toDp() },
-                    )
-                    .size(36.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .springClick(label = t("رجوع"), onClick = onBack),
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.material3.Icon(Ic.back, t("رجوع"), tint = c.muted, modifier = Modifier.size(20.dp))
-            }
-        }
         if (layout.meaningsTop >= 0f) {
             val density = androidx.compose.ui.platform.LocalDensity.current
             PageMeanings(q, page, useTajweed, onTap,
@@ -270,7 +259,7 @@ private fun PageCanvas(
  * verses that begin on this page, flowing as one quiet paragraph; it scrolls if it runs long.
  */
 @Composable
-private fun PageMeanings(q: QuranData, page: Int, tajweed: Boolean, onTap: () -> Unit, modifier: Modifier) {
+private fun PageMeanings(q: QuranData, page: Int, tajweed: Boolean, onTap: () -> Unit, modifier: Modifier, scroll: Boolean = true) {
     val c = LocalColors.current
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val all by androidx.compose.runtime.produceState(com.kouwis.alzkr.data.Meanings.peek(), Unit) {
@@ -298,7 +287,7 @@ private fun PageMeanings(q: QuranData, page: Int, tajweed: Boolean, onTap: () ->
     Column(
         modifier
             .pointerInput(Unit) { detectTapGestures(onTap = { tap() }) }
-            .verticalScroll(rememberScrollState()),
+            .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier),
     ) {
         androidx.compose.foundation.layout.Box(
             Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp).fillMaxWidth(0.4f).height(1.dp)
@@ -491,7 +480,7 @@ fun MushafPageTall(
     tajweed: Boolean = false,
     mistakes: Map<String, Set<Int>> = emptyMap(),
 ) {
-    MushafPage(q, page, selected, onLongPressVerse, onTap, Modifier.fillMaxWidth().height(width * 1.6f), focus, tajweed, mistakes, meanings = false)
+    MushafPage(q, page, selected, onLongPressVerse, onTap, Modifier.fillMaxWidth().height(width * 1.6f), focus, tajweed, mistakes, meanings = false, reflow = false)
 }
 
 /** Real mushaf surah frame (QCF_BSML) with the surah name, for the verse-by-verse list. */
@@ -517,5 +506,122 @@ fun SurahFrame(surah: Int, modifier: Modifier = Modifier) {
         }
         draw(AppFonts.FRAME.toString(), cw, ch)
         draw(AppFonts.surahNameChar(surah).toString(), cw * 0.22f, minOf(ch, cw / 8.2f) * 0.46f)
+    }
+}
+
+/**
+ * The page at a larger text size: its words (the page's own glyphs and font) flow as justified
+ * paragraphs, with the surah frames and basmalas where they stand; the page scrolls. Long-press
+ * a verse to pick it, as on the printed page.
+ */
+@Composable
+private fun ReflowPage(
+    q: QuranData,
+    page: Int,
+    tf: Typeface,
+    tajweed: Boolean,
+    level: Int,
+    selected: String?,
+    focus: String?,
+    mistakes: Map<String, Set<Int>>,
+    onLongPressVerse: (String) -> Unit,
+    onTap: () -> Unit,
+    meanings: Boolean,
+    modifier: Modifier,
+) {
+    val c = LocalColors.current
+    val haptics = LocalHapticFeedback.current
+    val longPress by rememberUpdatedState(onLongPressVerse)
+    val tap by rememberUpdatedState(onTap)
+    val family = remember(tf) { androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Typeface(tf)) }
+    val bsml = remember { androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Typeface(AppFonts.bsml)) }
+    val size = when (level) { 1 -> 25.sp; 2 -> 29.sp; else -> 34.sp }
+    val lines = if (tajweed) q.pagesTajweed[page - 1] else q.pages[page - 1]
+    // header lines, basmalas, and runs of text lines merged into one paragraph
+    val blocks = remember(lines) {
+        val out = ArrayList<Any>()
+        var run = ArrayList<com.kouwis.alzkr.data.PageWord>()
+        lines.forEach { l ->
+            when (l) {
+                is PageLine.Text -> run.addAll(l.words)
+                else -> { if (run.isNotEmpty()) { out += run; run = ArrayList() }; out += l }
+            }
+        }
+        if (run.isNotEmpty()) out += run
+        out
+    }
+    val surahLabel = q.surahName(q.surahOfPage(page, tajweed))
+    val juzLabel = remember(page, tajweed) {
+        val rub = q.meta.rub.lastOrNull { q.pageOf(it.s, it.a, tajweed) <= page }?.n ?: 1
+        t("الجزء {0}", quranNum(q.juzOfPage(page, tajweed))) + " · " + t("الحزب {0}", quranNum((rub - 1) / 4 + 1)) +
+            " (" + quranNum((rub - 1) % 4 + 1) + "/" + quranNum(4) + ")"
+    }
+    val label = androidx.compose.ui.text.TextStyle(color = c.muted, fontSize = 12.sp, fontFamily = AppFonts.naskh)
+    Column(
+        modifier
+            .pointerInput(Unit) { detectTapGestures(onTap = { tap() }) }
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = 6.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(surahLabel, style = label, modifier = Modifier.weight(1f))
+            Text(juzLabel, style = label)
+        }
+        blocks.forEach { b ->
+            when (b) {
+                is PageLine.Header -> SurahFrame(b.surah, Modifier.fillMaxWidth().height(54.dp).padding(vertical = 4.dp))
+                PageLine.Basmala -> Text(
+                    AppFonts.BASMALA, color = c.ink, fontSize = 30.sp, fontFamily = bsml,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    style = androidx.compose.ui.text.TextStyle(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                )
+                is List<*> -> {
+                    @Suppress("UNCHECKED_CAST") val words = b as List<com.kouwis.alzkr.data.PageWord>
+                    val glow = c.gold.copy(alpha = 0.25f)
+                    val mark = c.heart.copy(alpha = if (c.dark) 0.30f else 0.18f)
+                    val text = remember(words, selected, focus, mistakes, c) {
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            words.forEach { wd ->
+                                val key = "${wd.surah}:${wd.ayah}"
+                                val bg = when (key) {
+                                    selected -> c.highlight
+                                    focus -> glow
+                                    else -> if (mistakes.containsKey(key)) mark else Color.Unspecified
+                                }
+                                wd.glyph.split(' ').filter { it.isNotEmpty() }.forEach { g ->
+                                    pushStringAnnotation("v", key)
+                                    withStyle(androidx.compose.ui.text.SpanStyle(background = bg)) { append(g) }
+                                    pop()
+                                    append(' ')
+                                }
+                            }
+                        }
+                    }
+                    var laid by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+                    Text(
+                        text, color = c.ink, fontSize = size, lineHeight = size * 1.85f, fontFamily = family,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Justify,
+                        onTextLayout = { laid = it },
+                        modifier = Modifier.fillMaxWidth().pointerInput(text) {
+                            detectTapGestures(
+                                onTap = { tap() },
+                                onLongPress = { pos ->
+                                    val l = laid ?: return@detectTapGestures
+                                    val off = l.getOffsetForPosition(pos)
+                                    text.getStringAnnotations("v", off, off).firstOrNull()?.let {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        longPress(it.item)
+                                    }
+                                },
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        Text(quranNum(page), style = label, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp))
+        if (meanings) PageMeanings(q, page, tajweed, onTap, Modifier.fillMaxWidth(), scroll = false)
     }
 }
