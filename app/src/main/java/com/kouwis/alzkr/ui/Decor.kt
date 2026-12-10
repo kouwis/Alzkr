@@ -35,44 +35,6 @@ fun Modifier.mosqueBackdrop(tint: Color = Color.White): Modifier = drawBehind {
         row++
     }
 
-    // 2) mosque silhouette, left side (the reading side of the card is on the right)
-    // fixed size and position (not tied to the card's height), so it never stretches
-    val u = 96.dp.toPx() // overall height unit
-    val base = 118.dp.toPx() // where the building stands
-    val cx = 20.dp.toPx() + u * 0.62f
-    val fill = tint.copy(alpha = 0.11f)
-    val p = Path()
-    // hall
-    p.addRect(Rect(cx - u * 0.42f, base - u * 0.26f, cx + u * 0.42f, base))
-    // central dome on a drum
-    p.addRect(Rect(cx - u * 0.24f, base - u * 0.34f, cx + u * 0.24f, base - u * 0.26f))
-    p.addArcPath(Rect(cx - u * 0.26f, base - u * 0.60f, cx + u * 0.26f, base - u * 0.08f))
-    // finial + crescent
-    p.addRect(Rect(cx - u * 0.008f, base - u * 0.72f, cx + u * 0.008f, base - u * 0.60f))
-    // side domes
-    for (sx in listOf(-0.30f, 0.30f)) {
-        p.addArcPath(Rect(cx + u * (sx - 0.11f), base - u * 0.38f, cx + u * (sx + 0.11f), base - u * 0.16f))
-    }
-    // minarets with pointed caps and a balcony
-    for (mx in listOf(-0.56f, 0.56f)) {
-        val l = cx + u * (mx - 0.035f)
-        val rr = cx + u * (mx + 0.035f)
-        p.addRect(Rect(l, base - u * 0.80f, rr, base))
-        p.addRect(Rect(l - u * 0.02f, base - u * 0.62f, rr + u * 0.02f, base - u * 0.59f))
-        p.moveTo(l - u * 0.005f, base - u * 0.80f)
-        p.lineTo(cx + u * mx, base - u * 0.95f)
-        p.lineTo(rr + u * 0.005f, base - u * 0.80f)
-        p.close()
-    }
-    drawPath(p, fill)
-    // crescent: a circle with a smaller circle "cut" by drawing the card colour is not possible
-    // on an unknown background, so draw it as a thin arc stroke instead
-    drawArc(
-        color = fill,
-        startAngle = 40f, sweepAngle = 280f, useCenter = false,
-        topLeft = Offset(cx - u * 0.045f, base - u * 0.83f), size = Size(u * 0.09f, u * 0.09f),
-        style = Stroke(width = u * 0.018f),
-    )
 }
 
 private fun Path.addArcPath(oval: Rect) {

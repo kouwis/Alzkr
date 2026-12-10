@@ -368,7 +368,6 @@ private fun ContinueCard(
             }
         }
         Spacer(Modifier.weight(1f))
-        HorizontalDivider(color = c.primaryLine)
         Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(t("اعرض أسفل الصفحة أثناء القراءة"), color = Color(0xFFD9D2C0), fontSize = 12.sp, modifier = Modifier.weight(1f))
             // the tajweed colour guide sits on this same line and only fades, so nothing moves

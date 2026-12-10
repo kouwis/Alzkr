@@ -122,6 +122,16 @@ fun AlzkrTheme(content: @Composable () -> Unit) {
     // large «display size») is drawn at a scale that gives it 360dp of width, and the system text
     // size is honoured up to 1.15× so cards and rows never overflow. Read from the configuration,
     // so nesting the theme never applies it twice.
+    // the clock, battery and signal icons: dark on the light theme, light on the dark one
+    val view = androidx.compose.ui.platform.LocalView.current
+    if (!view.isInEditMode) androidx.compose.runtime.SideEffect {
+        (view.context as? android.app.Activity)?.window?.let { w ->
+            androidx.core.view.WindowCompat.getInsetsController(w, view).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
     val conf = androidx.compose.ui.platform.LocalConfiguration.current
     val baseDensity = conf.densityDpi / 160f
     val widthScale = if (conf.screenWidthDp in 1 until 360) conf.screenWidthDp / 360f else 1f

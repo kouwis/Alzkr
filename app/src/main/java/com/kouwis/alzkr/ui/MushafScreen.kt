@@ -166,6 +166,13 @@ fun MushafScreen(
         val ctrl = WindowCompat.getInsetsController(window, view)
         if (barsVisible) ctrl.show(WindowInsetsCompat.Type.systemBars()) else ctrl.hide(WindowInsetsCompat.Type.systemBars())
     }
+    // leaving the mushaf always brings the phone's status and navigation bars back
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            val window = (view.context as? android.app.Activity)?.window
+            if (window != null) WindowCompat.getInsetsController(window, view).show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
     // the top bar shows on tap and hides itself after a few seconds
     LaunchedEffect(barsVisible, barsTick) {
         if (barsVisible) {

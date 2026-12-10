@@ -4,6 +4,7 @@ import com.kouwis.alzkr.data.t
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -98,9 +99,11 @@ private fun SectionBar(position: Float, modifier: Modifier, onPick: (Int) -> Uni
     val shape = RoundedCornerShape(28.dp)
     Box(
         modifier
-            .shadow(18.dp, shape, ambientColor = Color(0x33101820), spotColor = Color(0x55101820))
+            // stands clear of whatever scrolls under it: its own tone, an edge, and a firm shadow
+            .shadow(20.dp, shape, ambientColor = Color(0x66000000), spotColor = Color(0x88000000))
             .clip(shape)
-            .background(c.card)
+            .background(if (c.dark) Color(0xFF263049) else Color.White)
+            .border(1.dp, if (c.dark) Color(0xFF34405C) else Color(0xFFCDD3E0), shape)
             .padding(5.dp),
     ) {
         // the sliding pill (offset follows the layout direction, so it starts at the right)
