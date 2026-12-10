@@ -188,3 +188,7 @@ fun SwipeToDelete(onDelete: () -> Unit, content: @Composable () -> Unit) {
         },
     ) { content() }
 }
+
+/** A text size that ignores the system text scale: for headers laid out to fit beside their buttons. */
+@Composable
+fun fixedSp(v: Float): androidx.compose.ui.unit.TextUnit = (v / androidx.compose.ui.platform.LocalDensity.current.fontScale).sp

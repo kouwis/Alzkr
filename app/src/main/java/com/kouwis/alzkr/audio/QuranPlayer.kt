@@ -30,6 +30,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -142,6 +143,7 @@ class QuranPlayerService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
     private var player: MediaPlayer? = null
+    private val locks = java.util.concurrent.ConcurrentHashMap<String, Any>()
     private var reciter = Reciters.all.first()
     private var s = 1
     private var a = 1
@@ -232,21 +234,31 @@ class QuranPlayerService : Service() {
         }
     }
 
-    /** Plays one verse to its end; false when it could not be fetched (the playing stops). */
+    private fun url(vs: Int, va: Int) = "https://everyayah.com/data/${reciter.folder}/%03d%03d.mp3".format(vs, va)
+
+    /**
+     * Plays one verse to its end; false when it could not be had at all (the playing stops).
+     * A verse already kept plays from the phone. Otherwise it starts at once from the network
+     * (streamed, so a slow line does not wait for the whole file); if streaming fails on this
+     * phone, the file is downloaded and played. The next verses are fetched while it plays.
+     */
     private suspend fun playVerse(vs: Int, va: Int): Boolean {
-        val f = withContext(Dispatchers.IO) { fetch(vs, va) }
-        if (f == null) {
-            QuranAudio.error.value = t("تعذّر تحميل التلاوة، تأكد من الاتصال بالإنترنت")
-            finish()
-            return false
+        val kept = QuranAudio.file(this, reciter, vs, va).takeIf { it.exists() && it.length() > 0 }
+        var mp = if (kept != null) prepareFile(kept) else prepareStream(url(vs, va))
+        if (mp == null) {
+            // streaming did not start: download it (with retries), then play the file
+            val f = withContext(Dispatchers.IO) { fetch(vs, va) }
+            mp = f?.let { prepareFile(it) }
+            if (mp == null) {
+                f?.delete()
+                QuranAudio.error.value = t("تعذّر تحميل التلاوة، تأكد من الاتصال بالإنترنت")
+                finish()
+                return false
+            }
         }
-        // the next verses are fetched while this one plays
-        scope.launch(Dispatchers.IO) { ahead(vs, va) }
-        val mp = MediaPlayer()
         player = mp
-        mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-        val ok = runCatching { mp.setDataSource(f.path); mp.prepare() }.isSuccess
-        if (!ok) { f.delete(); mp.release(); player = null; return true }
+        // the next verses are fetched while this one plays (one at a time, never twice the same)
+        scope.launch(Dispatchers.IO) { ahead(vs, va) }
         publish(loading = false)
         applySpeed(mp)
         if (!paused) mp.start() else runCatching { mp.pause() }
@@ -260,20 +272,78 @@ class QuranPlayerService : Service() {
         return true
     }
 
+    private fun newPlayer() = MediaPlayer().apply {
+        setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+    }
+
+    private fun prepareFile(f: File): MediaPlayer? {
+        val mp = newPlayer()
+        val ok = runCatching { mp.setDataSource(f.path); mp.prepare() }.isSuccess
+        if (!ok) { runCatching { mp.release() }; f.delete(); return null }
+        return mp
+    }
+
+    /** Starts buffering [u]; null if it is not ready to play within a while (or fails). */
+    private suspend fun prepareStream(u: String): MediaPlayer? {
+        val mp = newPlayer()
+        player = mp
+        val ready = withTimeoutOrNull(20_000) {
+            suspendCancellableCoroutine<Boolean> { cont ->
+                mp.setOnPreparedListener { if (cont.isActive) cont.resume(true) }
+                mp.setOnErrorListener { _, _, _ -> if (cont.isActive) cont.resume(false); true }
+                val started = runCatching { mp.setDataSource(u); mp.prepareAsync() }.isSuccess
+                if (!started && cont.isActive) cont.resume(false)
+            }
+        } ?: false
+        if (!ready) { runCatching { mp.reset(); mp.release() }; if (player === mp) player = null; return null }
+        mp.setOnPreparedListener(null)
+        return mp
+    }
+
+    /** Keeps a verse on the phone. One download per verse at a time (playing and fetching ahead never clash). */
     private fun fetch(vs: Int, va: Int): File? {
         val f = QuranAudio.file(this, reciter, vs, va)
         if (f.exists() && f.length() > 0) return f
-        return runCatching {
-            f.parentFile?.mkdirs()
-            val part = File(f.path + ".part")
-            val c = URL("https://everyayah.com/data/${reciter.folder}/%03d%03d.mp3".format(vs, va)).openConnection() as HttpURLConnection
-            c.connectTimeout = 15000; c.readTimeout = 20000
-            c.inputStream.use { inp -> part.outputStream().use { inp.copyTo(it) } }
-            if (c.responseCode != 200) { part.delete(); return null }
-            part.renameTo(f)
-            f
-        }.getOrNull()
+        val lock = locks.getOrPut(f.path) { Any() }
+        synchronized(lock) {
+            if (f.exists() && f.length() > 0) return f
+            repeat(3) { attempt ->
+                download(url(vs, va), f)?.let { return it }
+                if (attempt < 2) Thread.sleep(800L * (attempt + 1))
+            }
+            return null
+        }
     }
+
+    /** One download into [f], whole or not at all: checked against its length, never left half-written. */
+    private fun download(u: String, f: File): File? = runCatching {
+        f.parentFile?.mkdirs()
+        val part = File(f.path + ".part")
+        val c = URL(u).openConnection() as HttpURLConnection
+        c.connectTimeout = 10_000; c.readTimeout = 15_000
+        c.instanceFollowRedirects = true
+        c.setRequestProperty("Accept-Encoding", "identity")
+        try {
+            if (c.responseCode != 200) return@runCatching null
+            val len = c.contentLengthLong
+            val deadline = android.os.SystemClock.elapsedRealtime() + 90_000
+            c.inputStream.use { inp ->
+                part.outputStream().use { out ->
+                    val buf = ByteArray(16 * 1024)
+                    while (true) {
+                        val n = inp.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        if (android.os.SystemClock.elapsedRealtime() > deadline) throw java.io.IOException("too slow")
+                    }
+                }
+            }
+            if (part.length() == 0L || (len > 0 && part.length() != len) || !part.renameTo(f)) { part.delete(); null } else f
+        } finally {
+            c.disconnect()
+            if (!f.exists()) part.delete()
+        }
+    }.getOrNull()
 
     private fun ahead(vs: Int, va: Int) {
         var ss = vs; var aa = va

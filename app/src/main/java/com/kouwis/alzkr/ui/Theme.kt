@@ -114,8 +114,17 @@ fun AlzkrTheme(content: @Composable () -> Unit) {
         lightColorScheme(primary = c.primary, background = c.bg, surface = c.card, onSurface = c.text, onBackground = c.text)
     }
     // every word of the app in Readex Pro, Arabic and Latin alike (the Quran and the adhkar keep their own fonts)
+    // Every phone gets the layout as designed: a screen narrower than 360dp (a small phone, or a
+    // large «display size») is drawn at a scale that gives it 360dp of width, and the system text
+    // size is honoured up to 1.15× so cards and rows never overflow. Read from the configuration,
+    // so nesting the theme never applies it twice.
+    val conf = androidx.compose.ui.platform.LocalConfiguration.current
+    val baseDensity = conf.densityDpi / 160f
+    val widthScale = if (conf.screenWidthDp in 1 until 360) conf.screenWidthDp / 360f else 1f
+    val fitted = androidx.compose.ui.unit.Density(baseDensity * widthScale, minOf(conf.fontScale, 1.15f))
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides fitted,
             LocalColors provides c,
             androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = com.kouwis.alzkr.data.AppFonts.ui),
             LocalLayoutDirection provides if (com.kouwis.alzkr.data.I18n.lang.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
