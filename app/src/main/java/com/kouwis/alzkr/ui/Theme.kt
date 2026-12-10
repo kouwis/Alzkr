@@ -179,6 +179,7 @@ object Ic {
     val headphones = make("headphones", "M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H5a1 1 0 0 1-1-1zM20 15h-3v5h2a1 1 0 0 0 1-1z")
     val download = make("download", "M12 4v11M7 10.5l5 5 5-5M5 20h14")
     val plus = make("plus", "M12 5v14M5 12h14")
+    val minus = make("minus", "M5 12h14")
     val tajweed = make("tajweed", "M12 3c-3 3.5-5 6.2-5 9a5 5 0 0 0 10 0c0-2.8-2-5.5-5-9zM9.5 13.5a2.5 2.5 0 0 0 2.5 2.5")
     val trash = make("trash", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6")
     val heart = make("heart", "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z", fill = true)

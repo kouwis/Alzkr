@@ -235,6 +235,7 @@ fun TrackerScreen(prefs: AppPrefs, store: Prefs, nav: Nav) = AdhkarTheme {
         ) {
             if (tab == 0) {
                 item(key = "week") { WeekCard(prefs, today, day) { day = it } }
+                item(key = "fasting") { FastingEntry { nav.go(Screen.Fasting) } }
                 deedSections(prefs, day, today, nowMin, store) { id, on -> scope.launch { store.setTracked(day.toString(), id, on) } }
             } else {
                 item { ProgressCard(prefs, today) }
@@ -727,6 +728,31 @@ fun TrackerEntry(prefs: AppPrefs, onClick: () -> Unit, modifier: Modifier = Modi
             }.orEmpty()
             val all = deedsOf(today, prefs.customDeeds)
             Text(t("{0} من {1} عبادات اليوم · {2}", num(all.count { it.id in prefs.track[today.toString()].orEmpty() }), num(all.size), sub), color = c.muted, fontSize = 12.sp, maxLines = 1)
+        }
+        Icon(Ic.forward, null, tint = c.muted, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** «صيام رمضان والقضاء»: what is owed and left, opening the fasting page. */
+@Composable
+private fun FastingEntry(onOpen: () -> Unit) {
+    val c = LocalColors.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    @Suppress("UNUSED_VARIABLE") val v = com.kouwis.alzkr.data.Fasting.version
+    val owed = com.kouwis.alzkr.data.Fasting.owed(ctx)
+    val left = (owed - com.kouwis.alzkr.data.Fasting.qadaDone(ctx).size).coerceAtLeast(0)
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.card)
+            .springClick(role = Role.Button, label = t("صيام رمضان"), pressedScale = 0.98f, onClick = onOpen)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(42.dp).clip(CircleShape).background(c.primarySoft), contentAlignment = Alignment.Center) {
+            Icon(AdhkarIc.moon, null, tint = c.primary, modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(t("صيام رمضان والقضاء"), color = c.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(if (left > 0) t("باقٍ عليك {0} من القضاء", num(left)) else t("سجّل أيام رمضان وما عليك من قضاء"), color = c.muted, fontSize = 12.sp)
         }
         Icon(Ic.forward, null, tint = c.muted, modifier = Modifier.size(18.dp))
     }

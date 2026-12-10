@@ -8,6 +8,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -134,22 +136,10 @@ fun TasbihScreen(prefs: AppPrefs, store: Prefs, nav: Nav) = AdhkarTheme {
                     .padding(horizontal = 14.dp, vertical = 8.dp),
             )
         }
-        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(text, color = c.text, fontSize = 30.sp, lineHeight = 52.sp, fontFamily = AppFonts.naskhBold, textAlign = TextAlign.Center)
-                Text(num(count), color = c.primary, fontSize = 72.sp, fontWeight = FontWeight.Bold)
-                if (target > 0) {
-                    Text(
-                        if (count >= target) "${num(count / target)} × ${num(target)}" + (if (count % target > 0) t(" و{0}", num(count % target)) else "")
-                        else t("من {0}", num(target)),
-                        color = c.muted, fontSize = 14.sp,
-                    )
-                }
-            }
-        }
-        DhikrCounter(
-            count = if (target > 0) count % target else count, target = target, done = false, onTap = { tap() },
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 28.dp),
+        // the beads: as many as the dhikr's number (33 when it has none), and they move with each count
+        BeadRing(
+            text = text, count = count, target = target,
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }
 
@@ -243,4 +233,92 @@ private fun TasbihEditor(
             }
         },
     )
+}
+
+/**
+ * A tasbih drawn as a loop of beads hanging from its «imam» and tassel at the bottom: one bead for
+ * each count of the dhikr (33 when it has no number, at most 100). The beads still to count rest up
+ * the left of the loop; each count slides the top one clockwise over the gap and down the right side onto
+ * those already counted, as a bead drops through the fingers. A new round brings them back.
+ * The dhikr and the count sit in the middle.
+ */
+@Composable
+private fun BeadRing(text: String, count: Int, target: Int, modifier: Modifier) {
+    val c = LocalColors.current
+    val n = if (target in 1..100) target else if (target > 100) 100 else 33
+    // the beads counted in this round: 1..n (0 before the first count)
+    val k = if (count > 0) (count - 1) % n + 1 else 0
+    // the beads move one by one: the bead moving is the one at the whole part, its way along the fraction
+    val p by androidx.compose.animation.core.animateFloatAsState(
+        k.toFloat(), animationSpec = androidx.compose.animation.core.tween(340, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "beads",
+    )
+    val bead = c.chip
+    val beadEdge = c.border
+    val done = c.primary
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val side = minOf(maxWidth, maxHeight)
+        androidx.compose.foundation.Canvas(Modifier.size(side)) {
+            val cx = size.width / 2f; val cy = size.height / 2f
+            val tau = (2 * Math.PI).toFloat()
+            val free = tau * 0.22f // the open stretch the beads slide across
+            val d = (tau - free) / (n + 1.8f) // the angle from one bead to the next
+            val g0 = d * 0.9f // room for the imam
+            val r0 = size.minDimension / 2f
+            val ringR0 = r0 - 30.dp.toPx()
+            val beadR = minOf(ringR0 * d / 2f * 0.92f, 13.dp.toPx())
+            val ringR = r0 - beadR - 26.dp.toPx()
+            val down = (Math.PI / 2).toFloat() // the bottom, where the imam hangs
+            // resting places: the uncounted up the right (angle falling from the bottom), the counted up the left
+            fun right(j: Int) = down - g0 - (n - 1 - j) * d
+            fun left(j: Int) = down + g0 + j * d - tau // the same place, reached over the top
+            // mirrored left to right: the beads to count rest up the left, and each one travels clockwise
+            // over the top and down the right
+            fun pos(a: Float) = androidx.compose.ui.geometry.Offset(cx - ringR * kotlin.math.cos(a), cy + ringR * kotlin.math.sin(a))
+            drawCircle(beadEdge, ringR, androidx.compose.ui.geometry.Offset(cx, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+            val moving = p.toInt().coerceIn(0, n)
+            val frac = p - moving
+            fun drawBead(at: androidx.compose.ui.geometry.Offset, counted: Boolean) {
+                val base = if (counted) done else bead
+                drawCircle(
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        listOf(androidx.compose.ui.graphics.lerp(base, Color.White, 0.35f), base),
+                        center = androidx.compose.ui.geometry.Offset(at.x - beadR * 0.35f, at.y - beadR * 0.35f), radius = beadR * 1.4f,
+                    ),
+                    beadR, at,
+                )
+                if (!counted) drawCircle(beadEdge, beadR, at, style = androidx.compose.ui.graphics.drawscope.Stroke(0.8.dp.toPx()))
+            }
+            for (j in 0 until n) {
+                when {
+                    j < moving -> drawBead(pos(left(j)), true)
+                    j == moving && frac > 0.001f -> {
+                        // on its way: from the top of the right over the gap and down onto the left
+                        val a = right(j) + (left(j) - right(j)) * frac
+                        drawBead(pos(a), frac > 0.5f)
+                    }
+                    else -> drawBead(pos(right(j)), false)
+                }
+            }
+            // the imam and its tassel, hanging at the bottom
+            val ip = pos(down)
+            val imamR = beadR * 1.3f
+            drawCircle(done, imamR, ip)
+            for (t in -2..2) {
+                drawLine(done.copy(alpha = 0.85f), ip,
+                    androidx.compose.ui.geometry.Offset(ip.x + t * imamR * 0.3f, ip.y + imamR * 3.4f), strokeWidth = 1.4.dp.toPx())
+            }
+        }
+        Column(
+            Modifier.size(side * 0.62f), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(text, color = c.text, fontSize = 22.sp, lineHeight = 38.sp, fontFamily = AppFonts.naskhBold, textAlign = TextAlign.Center, maxLines = 3)
+            Text(num(count), color = c.primary, fontSize = 52.sp, fontWeight = FontWeight.Bold)
+            if (target > 0) Text(
+                if (count >= target) "${num(count / target)} × ${num(target)}" + (if (count % target > 0) t(" و{0}", num(count % target)) else "")
+                else t("من {0}", num(target)),
+                color = c.muted, fontSize = 13.sp,
+            )
+        }
+    }
 }

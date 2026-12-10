@@ -46,6 +46,7 @@ sealed interface Screen {
     data object HisnIndex : Screen
     /** «متابعتي»: the day's deeds, the week's progress, the Hijri calendar and the occasions */
     data object Tracker : Screen
+    data object Fasting : Screen
     data object Settings : Screen
     data object PrayerSettings : Screen
     data object Alerts : Screen
@@ -177,6 +178,7 @@ fun AlzkrApp(open: String? = null, onOpened: () -> Unit = {}) {
                     Screen.AdhkarSearch -> AdhkarSearchScreen(q, nav)
                     Screen.HisnIndex -> HisnIndexScreen(nav)
                     Screen.Tracker -> TrackerScreen(state, prefs, nav)
+                    Screen.Fasting -> FastingScreen(nav)
                     Screen.Settings -> SettingsScreen(state, prefs, nav)
                     Screen.PrayerSettings -> PrayerSettingsScreen(state, prefs, nav)
                     Screen.Alerts -> AlertsScreen(state, prefs, nav)

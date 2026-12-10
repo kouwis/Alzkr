@@ -150,7 +150,7 @@ fun HomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSectionS
                     // like the adhkar home: the name and the print on the right, the buttons level with them
                     Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(HomeHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f).padding(end = 6.dp)) {
-                            Text(t("القرآن الكريم"), color = c.text, fontSize = fixedSp(28f), lineHeight = fixedSp(38f), fontFamily = AppFonts.naskhBold, maxLines = 1, softWrap = false)
+                            Text(t("القرآن الكريم"), color = c.text, fontSize = fixedSp(25f), fontFamily = AppFonts.title, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                             Text(t("مصحف المدينة · رواية حفص"), color = c.muted, fontSize = fixedSp(11.5f), maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
