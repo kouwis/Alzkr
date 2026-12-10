@@ -147,19 +147,20 @@ fun HomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSectionS
             item {
                 // swiping the top part (continue card, ward) moves between sections: القرآن → الأذكار
                 Column(Modifier.then(swipeSection).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    // the name on its own line (never broken in two), the print and the buttons under it
-                    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                        Text(t("القرآن الكريم"), color = c.text, fontSize = 28.sp, fontFamily = AppFonts.title, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(t("مصحف المدينة · رواية حفص"), color = c.muted, fontSize = 13.sp, maxLines = 2, modifier = Modifier.weight(1f).padding(end = 8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            RoundIconButton(Ic.search, t("بحث"), { nav.go(Screen.Search) })
-                            RoundIconButton(Ic.bookmarkFilled, t("العلامات"), { nav.go(Screen.Bookmarks) }, tint = c.gold)
-                            // favourites open from the bookmarks screen
-                            RoundIconButton(Ic.pen, t("مراجعة الحفظ"), { nav.go(Screen.Mistakes) }, tint = c.heart)
-                            RoundIconButton(Ic.settings, t("الإعدادات"), { nav.go(Screen.Settings) })
+                    // like the adhkar home: the name and the print on the right, the buttons level with them
+                    Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(HomeHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(end = 6.dp)) {
+                            Text(t("القرآن الكريم"), color = c.text, fontSize = 28.sp, lineHeight = 38.sp, fontFamily = AppFonts.naskhBold, maxLines = 1, softWrap = false)
+                            Text(t("مصحف المدينة · رواية حفص"), color = c.muted, fontSize = 11.5.sp, maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
-                    }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            RoundIconButton(Ic.search, t("بحث"), { nav.go(Screen.Search) }, size = 40.dp)
+                            RoundIconButton(Ic.bookmarkFilled, t("العلامات"), { nav.go(Screen.Bookmarks) }, tint = c.gold, size = 40.dp)
+                            // favourites open from the bookmarks screen
+                            RoundIconButton(Ic.pen, t("مراجعة الحفظ"), { nav.go(Screen.Mistakes) }, tint = c.heart, size = 40.dp)
+                            RoundIconButton(Ic.settings, t("الإعدادات"), { nav.go(Screen.Settings) }, size = 40.dp)
+                        }
                     }
                     ContinueCard(q, prefs, nav,
                         onTafsir = { scope.launch { store.setTafsir(!prefs.tafsirOn) } },

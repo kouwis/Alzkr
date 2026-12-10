@@ -220,6 +220,8 @@ fun MushafScreen(
     val recitation by com.kouwis.alzkr.audio.QuranAudio.state.collectAsState()
     var follow by remember { mutableStateOf<Int?>(null) }
     var followKey by remember { mutableStateOf<String?>(null) }
+    // each new verse heard brings the reader back to it, even onto the same page they wandered from
+    var followTick by remember { mutableIntStateOf(0) }
     var pickReciter by remember { mutableStateOf(false) }
     // «الاستماع»: nothing plays before the reader says what (the verse to start from, and the choice shown first)
     var listen by remember { mutableStateOf<Pair<String, ListenMode>?>(null) }
@@ -230,7 +232,7 @@ fun MushafScreen(
         val r = recitation ?: return@LaunchedEffect
         val key = "${r.s}:${r.a}"
         focus = key; followKey = key
-        follow = q.pageOf(r.s, r.a, tj)
+        follow = q.pageOf(r.s, r.a, tj); followTick++
     }
     LaunchedEffect(Unit) {
         com.kouwis.alzkr.audio.QuranAudio.error.collect { msg ->
@@ -241,10 +243,12 @@ fun MushafScreen(
         parseKey(key)?.let { (s, a) -> com.kouwis.alzkr.audio.QuranAudio.play(ctx, s, a) }
         Unit
     }
+    // the verse being recited stays lit while the recitation plays (a tap on the page does not clear it)
+    val reciting = recitation?.let { "${it.s}:${it.a}" }
     Box(Modifier.fillMaxSize().background(c.paper)) {
         if (verseMode) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             VerseList(
-                q, prefs, selected ?: focus,
+                q, prefs, selected ?: reciting ?: focus,
                 // currentPage is a page of the print the pages view shows (normal or tajweed)
                 startKey = selected ?: startVerse?.takeIf { it in pageVerses(currentPage) } ?: pageVerses(currentPage).firstOrNull() ?: "1:1",
                 onVisibleVerse = { s, a -> currentPage = q.pageOf(s, a, q.tajweedReady(prefs.tajweedOn)) },
@@ -253,8 +257,8 @@ fun MushafScreen(
                 follow = followKey,
             )
         } else {
-            PagesPager(q, currentPage, selected, focus, prefs.bookmarks, tj, mistakesMap,
-                follow = follow,
+            PagesPager(q, currentPage, selected, reciting ?: focus, prefs.bookmarks, tj, mistakesMap,
+                follow = follow, followTick = followTick,
                 onPage = { currentPage = it },
                 onLongPressVerse = { selected = it },
                 onTap = onTap,
@@ -425,6 +429,7 @@ private fun PagesPager(
     onLongPressVerse: (String) -> Unit,
     onTap: () -> Unit,
     follow: Int? = null,
+    followTick: Int = 0,
     onBack: (() -> Unit)? = null,
 ) {
     // pages that carry a bookmark (the page itself, or an ayah on it) show a ribbon
@@ -446,7 +451,7 @@ private fun PagesPager(
         androidx.compose.runtime.snapshotFlow { state.currentPage }.distinctUntilChanged().collect { onPage(it + 1) }
     }
     // the page of the verse being recited
-    LaunchedEffect(follow) {
+    LaunchedEffect(follow, followTick) {
         val f = follow ?: return@LaunchedEffect
         if (state.currentPage != f - 1) state.animateScrollToPage(f - 1)
     }
