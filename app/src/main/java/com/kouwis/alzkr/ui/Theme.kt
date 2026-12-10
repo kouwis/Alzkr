@@ -42,28 +42,32 @@ data class AlzkrColors(
 )
 
 /*
- * One hue, a deep red, from its darkest to its palest:
- * 950 #271114 · 900 #36171B · 800 #521F25 · 700 #6F252E · 600 #8A2D3A · 500 #A63A49
- * 400 #AD6670 · 300 #BC9A9E · 200 #D8CACC · 100 #EBE5E6 · 50 #F7F5F5
- * Light: the palest ground, white cards, the darkest words. Dark: a plain near-black ground and
- * grey cards (not the red), pale words, the red for what is pressed or marked.
+ * «ليل ورمل»: a night indigo with a quiet gold, like an old printed mushaf.
+ * Light: a pale indigo-grey ground, white cards, deep indigo words and buttons, gold for small
+ * touches. Dark: a deep night ground (not black), slightly lighter cards, sand-coloured words,
+ * gold for what is pressed or marked.
  */
 val LightColors = AlzkrColors(
-    bg = Color(0xFFF7F5F5), card = Color.White, border = Color(0xFFEBE5E6), chip = Color(0xFFEBE5E6),
-    text = Color(0xFF271114), muted = Color(0xFF6F5A5D), primary = Color(0xFF8A2D3A), onPrimary = Color.White,
-    primarySoft = Color(0xFFEBE5E6), primaryLine = Color(0xFFA63A49), gold = Color(0xFF6F252E),
-    goldSoft = Color(0xFFD8CACC), goldText = Color(0xFF521F25), heart = Color(0xFF8A2D3A),
-    paper = Color.White, pageOuter = Color.White, frame = Color(0xFFD8CACC), frame2 = Color(0xFFEBE5E6),
-    ink = Color(0xFF1B1B1B), highlight = Color(0xFFD8CACC), dark = false,
+    bg = Color(0xFFEEF0F6), card = Color.White, border = Color(0xFFDEE2EC), chip = Color(0xFFE2E6EF),
+    text = Color(0xFF1A2035), muted = Color(0xFF646B80), primary = Color(0xFF232D4B), onPrimary = Color.White,
+    primarySoft = Color(0xFFE2E6F0), primaryLine = Color(0xFF2E3A5E), gold = Color(0xFFB08D57),
+    goldSoft = Color(0xFFEDE6D6), goldText = Color(0xFF7A5C2E), heart = Color(0xFFB4505F),
+    paper = Color.White, pageOuter = Color.White, frame = Color(0xFFD3D8E3), frame2 = Color(0xFFE2E6EF),
+    ink = Color(0xFF1B1B1B), highlight = Color(0xFFD9DFEC), dark = false,
 )
 
 val DarkColors = AlzkrColors(
-    bg = Color(0xFF121212), card = Color(0xFF1E1E1E), border = Color(0xFF2E2E2E), chip = Color(0xFF282828),
-    text = Color(0xFFEBE5E6), muted = Color(0xFFA9A3A4), primary = Color(0xFFA63A49), onPrimary = Color.White,
-    primarySoft = Color(0xFF3A1C21), primaryLine = Color(0xFFAD6670), gold = Color(0xFFBC9A9E),
-    goldSoft = Color(0xFF3A1C21), goldText = Color(0xFFD8CACC), heart = Color(0xFFBC9A9E),
-    paper = Color(0xFF181818), pageOuter = Color(0xFF121212), frame = Color(0xFF3A2A2C), frame2 = Color(0xFF2A2224),
-    ink = Color(0xFFEBE5E6), highlight = Color(0xFF4A2A2F), dark = true,
+    bg = Color(0xFF0F1420), card = Color(0xFF181F2E), border = Color(0xFF252E42), chip = Color(0xFF1E2638),
+    text = Color(0xFFECE6D8), muted = Color(0xFF9C9A93), primary = Color(0xFFD4B47A), onPrimary = Color(0xFF1A1508),
+    primarySoft = Color(0xFF262A33), primaryLine = Color(0xFFC9A86A), gold = Color(0xFFD4B47A),
+    goldSoft = Color(0xFF2A2B2E), goldText = Color(0xFFE3CE9F), heart = Color(0xFFD98A95),
+    paper = Color(0xFF121826), pageOuter = Color(0xFF0F1420), frame = Color(0xFF2C3448), frame2 = Color(0xFF222A3C),
+    ink = Color(0xFFECE6D8), highlight = Color(0xFF2E3A55), dark = true,
+)
+
+/** The «أكمل القراءة» card and other hero cards: the night indigo in both modes. */
+fun heroBrush(dark: Boolean) = androidx.compose.ui.graphics.Brush.verticalGradient(
+    if (dark) listOf(Color(0xFF262F48), Color(0xFF191F31)) else listOf(Color(0xFF2E3A5E), Color(0xFF1C2541)),
 )
 
 val LocalColors = staticCompositionLocalOf { LightColors }
@@ -207,12 +211,8 @@ object Ic {
 @Composable
 fun AdhkarTheme(content: @Composable () -> Unit) {
     val base = LocalColors.current
-    // the adhkar a shade deeper in the same red
-    val c = if (base.dark) base.copy(
-        primary = Color(0xFF8A2D3A), primarySoft = Color(0xFF3A1C21), primaryLine = Color(0xFFAD6670),
-    ) else base.copy(
-        primary = Color(0xFF6F252E), primarySoft = Color(0xFFEBE5E6), primaryLine = Color(0xFF8A2D3A),
-    )
+    // the adhkar share the Quran's colours
+    val c = base
     CompositionLocalProvider(LocalColors provides c, content = content)
 }
 

@@ -268,17 +268,17 @@ private fun ContinueCard(
             .fillMaxWidth()
             .height(HomeCardHeight)
             .clip(RoundedCornerShape(24.dp))
-            .background(c.primary)
+            .background(heroBrush(c.dark))
             .mosqueBackdrop()
             .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
-                Text(if (started) t("أكمل القراءة") else t("ابدأ القراءة"), color = Color(0xFFCFE3DD), fontSize = 13.sp)
+                Text(if (started) t("أكمل القراءة") else t("ابدأ القراءة"), color = Color(0xFFD9D2C0), fontSize = 13.sp)
                 Text(t("سورة {0}", q.surahName(surah)), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 val ayahPart = verse?.let { t(" · آية {0}", num(it[1])) } ?: ""
-                Text(t("الجزء {0} · صفحة {1}{2}", num(q.juzOfPage(page)), num(page), ayahPart), color = Color(0xFFE3EEEA), fontSize = 13.sp)
+                Text(t("الجزء {0} · صفحة {1}{2}", num(q.juzOfPage(page)), num(page), ayahPart), color = Color(0xFFE9E4D6), fontSize = 13.sp)
             }
             Row(
                 Modifier
@@ -304,8 +304,8 @@ private fun ContinueCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(Ic.bookmark, null, tint = Color(0xFFCFE3DD), modifier = Modifier.size(15.dp))
-                Text(t("ستظهر هنا آخر ثلاثة مواضع قرأت فيها"), color = Color(0xFFCFE3DD), fontSize = 13.sp, maxLines = 1)
+                Icon(Ic.bookmark, null, tint = Color(0xFFD9D2C0), modifier = Modifier.size(15.dp))
+                Text(t("ستظهر هنا آخر ثلاثة مواضع قرأت فيها"), color = Color(0xFFD9D2C0), fontSize = 13.sp, maxLines = 1)
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -324,9 +324,9 @@ private fun ContinueCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(Ic.bookmark, null, tint = Color(0xFFCFE3DD), modifier = Modifier.size(15.dp))
+                        Icon(Ic.bookmark, null, tint = Color(0xFFD9D2C0), modifier = Modifier.size(15.dp))
                         Text(q.surahName(s), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
-                        Text(t("ص {0}", num(pg)), color = Color(0xFFCFE3DD), fontSize = 12.sp, maxLines = 1)
+                        Text(t("ص {0}", num(pg)), color = Color(0xFFD9D2C0), fontSize = 12.sp, maxLines = 1)
                     }
                 }
                 if (others.size == 1) Spacer(Modifier.weight(1f))
@@ -342,7 +342,7 @@ private fun ContinueCard(
                 Text(t("وردك اليوم"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Text(
                     if (done >= prefs.wardTarget) t("أتممت وردك ✓") else t("{0} من {1} صفحات", num(done), num(prefs.wardTarget)),
-                    color = Color(0xFFE3EEEA), fontSize = 12.sp,
+                    color = Color(0xFFE9E4D6), fontSize = 12.sp,
                 )
             }
             val frac by androidx.compose.animation.core.animateFloatAsState((prefs.wardDone.toFloat() / prefs.wardTarget).coerceIn(0f, 1f), label = "ward")
@@ -359,7 +359,7 @@ private fun ContinueCard(
                 Text(t("الختمة · {0}٪", num(pct)), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Text(
                     if (left <= 0) t("ختمت المصحف ✓") else t("بوردك تختم بعد {0} يومًا", num(days)),
-                    color = Color(0xFFE3EEEA), fontSize = 12.sp,
+                    color = Color(0xFFE9E4D6), fontSize = 12.sp,
                 )
             }
             val kfrac by androidx.compose.animation.core.animateFloatAsState(page / 604f, label = "khatma")
@@ -370,7 +370,7 @@ private fun ContinueCard(
         Spacer(Modifier.weight(1f))
         HorizontalDivider(color = c.primaryLine)
         Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(t("اعرض أسفل الصفحة أثناء القراءة"), color = Color(0xFFCFE3DD), fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Text(t("اعرض أسفل الصفحة أثناء القراءة"), color = Color(0xFFD9D2C0), fontSize = 12.sp, modifier = Modifier.weight(1f))
             // the tajweed colour guide sits on this same line and only fades, so nothing moves
             val legendAlpha by androidx.compose.animation.core.animateFloatAsState(
                 if (tajweedL) 1f else 0f, androidx.compose.animation.core.tween(280), label = "legend",
@@ -410,7 +410,7 @@ private fun ToggleChip(label: String, icon: ImageVector, on: Boolean, onClick: (
             .height(46.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(bg)
-            .border(1.dp, if (on) Color.White else c.primaryLine, RoundedCornerShape(14.dp))
+            .border(1.dp, if (on) Color.White else Color.White.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
             .springClick(role = Role.Switch, haptic = Haptic.Toggle, pressedScale = 0.94f, ripple = false, onClick = onClick)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

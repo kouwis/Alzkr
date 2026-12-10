@@ -272,7 +272,7 @@ private fun PageMeanings(q: QuranData, page: Int, tajweed: Boolean, onTap: () ->
             .flatMap { (s, a) -> m["$s:$a"].orEmpty() }
     }
     if (items.isEmpty()) return
-    val word = if (c.dark) Color(0xFFC77682) else Color(0xFF8A2D3A)
+    val word = if (c.dark) Color(0xFFD4B47A) else Color(0xFF8A6A3A)
     val text = remember(items, word, c.ink) {
         androidx.compose.ui.text.buildAnnotatedString {
             items.forEachIndexed { i, (w, m) ->
@@ -291,7 +291,7 @@ private fun PageMeanings(q: QuranData, page: Int, tajweed: Boolean, onTap: () ->
     ) {
         androidx.compose.foundation.layout.Box(
             Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp).fillMaxWidth(0.4f).height(1.dp)
-                .background(if (c.dark) Color(0xFF3A2A2C) else Color(0xFFE3DADB)),
+                .background(if (c.dark) Color(0xFF2C3448) else Color(0xFFE1E3E8)),
         )
         Text(
             text, color = c.ink.copy(alpha = 0.86f), fontSize = 12.5.sp, lineHeight = 22.sp,

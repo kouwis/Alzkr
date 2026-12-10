@@ -44,7 +44,7 @@ fun SoundingOverlay() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Row(
             Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(16.dp).fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp)).background(Color(0xFF6F252E))
+                .clip(RoundedCornerShape(24.dp)).background(Color(0xFF232D4B))
                 .springClick(label = t("إيقاف الأذان")) { send(SoundService.ACTION_STOP) }
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,

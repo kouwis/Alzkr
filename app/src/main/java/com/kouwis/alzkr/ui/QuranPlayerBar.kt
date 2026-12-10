@@ -60,7 +60,7 @@ import com.kouwis.alzkr.data.ArabicText.num
 import com.kouwis.alzkr.data.QuranData
 import com.kouwis.alzkr.data.t
 
-private val Gold = Color(0xFFE9C77B)
+private val Gold = Color(0xFFD4B47A)
 private val Dark = Color(0xFF1B1B1B)
 
 /** The recitation playing: the reciter (tap to change him), the verse, the options, previous / play-pause / next, close. */
@@ -71,7 +71,7 @@ fun QuranPlayerBar(q: QuranData, r: Recitation, onReciter: () -> Unit, onOptions
     val o by QuranAudio.options.collectAsState()
     Column(
         modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 12.dp, vertical = 10.dp).fillMaxWidth()
-            .shadow(10.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(Color(0xFF1E2A28))
+            .shadow(10.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(Color(0xFF1C2541))
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
