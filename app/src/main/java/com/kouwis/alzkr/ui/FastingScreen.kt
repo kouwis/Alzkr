@@ -49,6 +49,7 @@ import java.time.LocalDate
  * «صيام رمضان»: the days of Ramadan, each marked fasted or missed (a missed day is owed as qada),
  * and the qada: how many are owed, how many made up, and what is left.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun FastingScreen(nav: Nav) = AdhkarTheme {
     val c = LocalColors.current
