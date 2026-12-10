@@ -156,6 +156,26 @@ fun MushafSettingsScreen(prefs: AppPrefs, store: Prefs, nav: Nav) = AdhkarTheme 
                 ToggleRow(t("إظهار الختمة"), t("نسبة ما قرأت من المصحف ومتى تختمه بوردك"), prefs.showKhatma) { on -> scope.launch { store.setShowKhatma(on) } }
             }
         }
+        item { Header(t("حجم خط المصحف")) }
+        item {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            Group {
+                Segmented(com.kouwis.alzkr.data.MushafSize.labels, com.kouwis.alzkr.data.MushafSize.level,
+                    { com.kouwis.alzkr.data.MushafSize.choose(ctx, it) }, Modifier.fillMaxWidth().padding(vertical = 12.dp))
+                Text(
+                    t("يكبر الخط في عرض الآيات (آية تحت آية). أما الصفحات فتبقى كالمصحف المطبوع: خمسة عشر سطرًا تملأ عرض الشاشة."),
+                    color = c.muted, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(bottom = 12.dp),
+                )
+            }
+        }
+        item { Header(t("معاني الكلمات")) }
+        item {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            Group {
+                ToggleRow(t("معاني الكلمات أسفل الصفحة"), t("من كتاب «السراج في بيان غريب القرآن» للخضيري: معاني الكلمات، لا التفسير"),
+                    com.kouwis.alzkr.data.MushafSize.meanings) { on -> com.kouwis.alzkr.data.MushafSize.showMeanings(ctx, on) }
+            }
+        }
         item { Header(t("لون خلفية الصفحة")) }
         item {
             Group {

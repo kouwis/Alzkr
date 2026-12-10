@@ -38,6 +38,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -220,6 +224,8 @@ fun MushafScreen(
     // «الاستماع»: nothing plays before the reader says what (the verse to start from, and the choice shown first)
     var listen by remember { mutableStateOf<Pair<String, ListenMode>?>(null) }
     LaunchedEffect(Unit) { com.kouwis.alzkr.audio.QuranAudio.loadOptions(ctx) }
+    val playing = recitation != null
+    LaunchedEffect(playing) { if (playing) showBars() }
     LaunchedEffect(recitation?.s, recitation?.a) {
         val r = recitation ?: return@LaunchedEffect
         val key = "${r.s}:${r.a}"
@@ -252,6 +258,7 @@ fun MushafScreen(
                 onPage = { currentPage = it },
                 onLongPressVerse = { selected = it },
                 onTap = onTap,
+                onBack = { nav.back() },
             )
             AnimatedVisibility(
                 visible = prefs.tafsirOn || prefs.translationOn,
@@ -261,6 +268,16 @@ fun MushafScreen(
             ) {
                 StudyPanel(q, currentPage, tj, prefs.tafsirOn || !prefs.translationOn, prefs.translationOn, selected, Modifier.align(Alignment.BottomCenter))
             }
+        }
+
+        // the verse view: the same small way back, at the top corner, while the bars are hidden
+        if (verseMode && !barsVisible) {
+            Box(
+                Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.displayCutout).padding(start = 8.dp, top = 8.dp)
+                    .size(40.dp).clip(CircleShape).background(c.paper.copy(alpha = 0.85f))
+                    .springClick(label = t("رجوع")) { nav.back() },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Ic.back, t("رجوع"), tint = c.muted, modifier = Modifier.size(20.dp)) }
         }
 
         AnimatedVisibility(
@@ -307,8 +324,27 @@ fun MushafScreen(
             )
         }
 
-        recitation?.let { r ->
-            QuranPlayerBar(q, r, onReciter = { pickReciter = true }, onOptions = { listen = "${r.s}:${r.a}" to ListenMode.Range }, modifier = Modifier.align(Alignment.BottomCenter))
+        // the player comes and goes with the top bar (a tap on the page), so it never sits over the last lines;
+        // touching it keeps it up
+        var lastRec by remember { mutableStateOf(recitation) }
+        recitation?.let { lastRec = it }
+        AnimatedVisibility(
+            visible = recitation != null && barsVisible,
+            enter = slideInVertically(tween(300)) { it } + fadeIn(tween(300)),
+            exit = slideOutVertically(tween(250)) { it } + fadeOut(tween(250)),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            lastRec?.let { r ->
+                QuranPlayerBar(q, r, onReciter = { pickReciter = true }, onOptions = { listen = "${r.s}:${r.a}" to ListenMode.Range },
+                    modifier = Modifier.pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                showBars()
+                            }
+                        }
+                    })
+            }
         }
 
         val sel = selected
@@ -323,7 +359,7 @@ fun MushafScreen(
                     scope.launch { store.toggleBookmark("a:$sel") }
                     Toast.makeText(ctx, if (wasOn) t("أُزيلت علامة الآية") else t("وُضعت علامة على الآية"), Toast.LENGTH_SHORT).show()
                 },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (recitation != null) 150.dp else 28.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (recitation != null && barsVisible) 150.dp else 28.dp),
                 onListen = { listen = sel to ListenMode.Verse; selected = null },
                 onFavorite = { scope.launch { store.toggleFavorite(sel) } },
                 onTafsir = { dialog = t("التفسير الميسر") to sel },
@@ -400,6 +436,7 @@ private fun PagesPager(
     onLongPressVerse: (String) -> Unit,
     onTap: () -> Unit,
     follow: Int? = null,
+    onBack: (() -> Unit)? = null,
 ) {
     // pages that carry a bookmark (the page itself, or an ayah on it) show a ribbon
     val marked = remember(bookmarks) {
@@ -467,6 +504,7 @@ private fun PagesPager(
                 focus = foc,
                 tajweed = tajweed,
                 mistakes = mistakes,
+                onBack = onBack,
             )
         }
     }

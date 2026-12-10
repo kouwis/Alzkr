@@ -55,7 +55,7 @@ val HomeCardHeight = 384.dp
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SectionsHost(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, section: Int, onSection: (Int) -> Unit) {
-    val pager = rememberPagerState(initialPage = section) { 3 }
+    val pager = rememberPagerState(initialPage = section) { 2 }
     val scope = rememberCoroutineScope()
     val go: (Int) -> Unit = { i ->
         scope.launch { pager.animateScrollToPage(i, animationSpec = tween(520, easing = FastOutSlowInEasing)) }
@@ -63,7 +63,7 @@ fun SectionsHost(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, section:
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { p ->
             onSection(p)
-            store.setSection(when (p) { 0 -> "home"; 2 -> "adhkar"; else -> "quran" })
+            store.setSection(if (p == 1) "adhkar" else "quran")
         }
     }
 
@@ -77,9 +77,8 @@ fun SectionsHost(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, section:
             modifier = Modifier.fillMaxSize(),
         ) { page ->
             when (page) {
-                0 -> MainHomeScreen(q, prefs, store, nav) { to -> go(to) }
-                1 -> HomeScreen(q, prefs, store, nav) { dir -> if (dir > 0) go(2) else go(0) }
-                else -> AdhkarHomeScreen(q, prefs, store, nav) { dir -> if (dir < 0) go(1) }
+                0 -> HomeScreen(q, prefs, store, nav) { dir -> if (dir > 0) go(1) }
+                else -> AdhkarHomeScreen(q, prefs, store, nav) { dir -> if (dir < 0) go(0) }
             }
         }
         SectionBar(
@@ -95,10 +94,9 @@ fun SectionsHost(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, section:
 @Composable
 private fun SectionBar(position: Float, modifier: Modifier, onPick: (Int) -> Unit) {
     val c = LocalColors.current
-    val home = if (c.dark) Color(0xFF6F252E) else Color(0xFF36171B)
     val quran = c.primary // the red
     val adhkar = if (c.dark) Color(0xFF8A2D3A) else Color(0xFF6F252E)
-    val pillColor = if (position <= 1f) lerp(home, quran, position.coerceIn(0f, 1f)) else lerp(quran, adhkar, (position - 1f).coerceIn(0f, 1f))
+    val pillColor = lerp(quran, adhkar, position.coerceIn(0f, 1f))
     val shape = RoundedCornerShape(28.dp)
     Box(
         modifier
@@ -118,7 +116,7 @@ private fun SectionBar(position: Float, modifier: Modifier, onPick: (Int) -> Uni
                 .background(pillColor),
         )
         Row {
-            listOf(t("الرئيسية"), t("القرآن"), t("الأذكار")).forEachIndexed { i, label ->
+            listOf(t("القرآن"), t("الأذكار")).forEachIndexed { i, label ->
                 val near = 1f - abs(position - i).coerceIn(0f, 1f) // 1 when the pill is on it
                 Box(
                     Modifier

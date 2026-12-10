@@ -29,7 +29,7 @@ data class AppPrefs(
     val verseMode: Boolean = false,
     val tajweedOn: Boolean = false,
     /** which section the app opens on: "quran" or "adhkar" */
-    val section: String = "home",
+    val section: String = "quran",
     /** the last places read, newest first: (page, "s:a") — at most 3. Reading on page by page
      *  moves the same place along; jumping somewhere else starts a new one (even in the same surah). */
     val recent: List<Pair<Int, String>> = emptyList(),
@@ -127,7 +127,7 @@ class Prefs(private val context: Context) {
             wardDone = if (sameDay) p[K.wardPages]?.size ?: 0 else 0,
             verseMode = p[K.verseMode] ?: false,
             tajweedOn = p[K.tajweed] ?: false,
-            section = p[K.section] ?: "home",
+            section = p[K.section]?.takeIf { it != "home" } ?: "quran",
             recent = parseRecent(p[K.recent]).ifEmpty {
                 // before this list existed only the last place was kept
                 val lp = p[K.lastPage] ?: 0

@@ -211,7 +211,7 @@ fun HomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSectionS
                         NumberBadge(r.n)
                         run {
                             Column(Modifier.weight(1f)) {
-                                Text(r.title, color = c.text, fontSize = 20.sp, fontFamily = if (r.quran) AppFonts.hafs else AppFonts.title, fontWeight = if (r.quran) null else FontWeight.Bold, maxLines = 1)
+                                Text(r.title, color = c.text, fontSize = if (r.quran) 18.sp else 16.sp, fontFamily = if (r.quran) AppFonts.hafs else AppFonts.title, fontWeight = if (r.quran) null else FontWeight.Medium, maxLines = 1)
                                 Text(r.sub, color = c.muted, fontSize = 12.sp, maxLines = 1)
                             }
                             Text(t("ص {0}", num(r.page)), color = c.muted, fontSize = 13.sp)

@@ -33,6 +33,7 @@ jobs:
           pip install fonttools
           python3 scripts/build_data.py
           python3 scripts/build_adhkar.py
+          python3 -I scripts/build_meanings.py scripts/data-src/siraj-meanings.json.gz app/src/main/assets/data/meanings.json
 
       - name: Bundled adhan sounds
         env:

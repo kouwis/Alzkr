@@ -120,7 +120,7 @@ fun VerseList(
                     if ("a:$key" in prefs.bookmarks) {
                         Icon(Ic.bookmarkFilled, t("علامة"), tint = c.gold, modifier = Modifier.size(20.dp))
                     }
-                    QuranVerse(q, s, a)
+                    QuranVerse(q, s, a, fontSize = 30.sp * com.kouwis.alzkr.data.MushafSize.verseScale)
                     if (prefs.tafsirOn) Inline(t("التفسير"), c.primary, q.tafsirOf(s, a))
                     if (prefs.translationOn) Inline(t("الترجمة"), c.goldText, q.translationOf(s, a))
                     Row(verticalAlignment = Alignment.CenterVertically) {

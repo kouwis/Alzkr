@@ -4,6 +4,12 @@ import com.kouwis.alzkr.data.t
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -54,6 +60,8 @@ private class PageLayout(
     val labelSize: Float,
     val headerBaseline: Float,
     val footerBaseline: Float,
+    /** where the word meanings start (px), or -1 when the page shows none */
+    val meaningsTop: Float = -1f,
 )
 
 /**
@@ -72,6 +80,8 @@ fun MushafPage(
     focus: String? = null,
     tajweed: Boolean = false,
     mistakes: Map<String, Set<Int>> = emptyMap(),
+    meanings: Boolean = com.kouwis.alzkr.data.MushafSize.meanings,
+    onBack: (() -> Unit)? = null,
 ) {
     val c = LocalColors.current
     Column(
@@ -79,7 +89,7 @@ fun MushafPage(
             .background(c.paper)
             .padding(horizontal = 22.dp, vertical = 8.dp),
     ) {
-        PageCanvas(q, page, selected, focus, tajweed, onLongPressVerse, onTap, Modifier.weight(1f).fillMaxWidth(), mistakes)
+        PageCanvas(q, page, selected, focus, tajweed, onLongPressVerse, onTap, Modifier.weight(1f).fillMaxWidth(), mistakes, meanings, onBack)
     }
 }
 
@@ -94,6 +104,8 @@ private fun PageCanvas(
     onTap: () -> Unit,
     modifier: Modifier,
     mistakes: Map<String, Set<Int>> = emptyMap(),
+    meanings: Boolean = false,
+    onBack: (() -> Unit)? = null,
 ) {
     val c = LocalColors.current
     val haptics = LocalHapticFeedback.current
@@ -131,8 +143,8 @@ private fun PageCanvas(
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
         if (tf == null || w <= 0f || h <= 0f) return@BoxWithConstraints
-        val laid by androidx.compose.runtime.produceState<PageLayout?>(null, page, w, h, useTajweed, tf) {
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { layoutPage(q, page, tf, w, h, useTajweed) }
+        val laid by androidx.compose.runtime.produceState<PageLayout?>(null, page, w, h, useTajweed, tf, meanings) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { layoutPage(q, page, tf, w, h, useTajweed, meanings) }
         }
         val layout = laid ?: return@BoxWithConstraints
         // the page fonts exactly as the complex drew them: no added boldness
@@ -196,25 +208,25 @@ private fun PageCanvas(
             drawIntoCanvas { canvas ->
                 val nc = canvas.nativeCanvas
                 labelPaint.textAlign = Paint.Align.RIGHT
-                nc.drawText(surahLabel, size.width, layout.headerBaseline, labelPaint)
+                // with the back button at the corner, the surah name moves in beside it
+                nc.drawText(surahLabel, if (onBack != null) size.width - 26.dp.toPx() else size.width, layout.headerBaseline, labelPaint)
                 labelPaint.textAlign = Paint.Align.LEFT
                 nc.drawText(juzLabel, 0f, layout.headerBaseline, labelPaint)
-                // the page number at the top, and which side of the open mushaf it is on (odd: the right page)
-                labelPaint.textAlign = Paint.Align.CENTER
-                val numW = labelPaint.measureText(pageLabel)
-                val iw = layout.labelSize * 0.40f; val ih = layout.labelSize * 0.72f; val gap = layout.labelSize * 0.14f
-                val icon = iw * 2 + gap
-                val startX = size.width / 2f - (numW + gap * 2 + icon) / 2f
-                nc.drawText(pageLabel, startX + numW / 2f, layout.headerBaseline, labelPaint)
+                // which side of the open mushaf the page is on (odd: the right page), at the top in the middle;
+                // the page number at the foot, in the middle
+                val iw = layout.labelSize * 0.40f; val ih = layout.labelSize * 0.72f; val gap = layout.labelSize * 0.22f
+                val startX = size.width / 2f - (iw * 2 + gap) / 2f
                 val top = layout.headerBaseline - ih * 0.92f
                 val box = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c.muted.toArgb(); strokeWidth = layout.labelSize * 0.07f }
                 val r = iw * 0.22f
                 for (k in 0..1) {
-                    val x = startX + numW + gap * 2 + k * (iw + gap)
+                    val x = startX + k * (iw + gap)
                     val right = k == 1
                     box.style = if (right == (page % 2 == 1)) Paint.Style.FILL else Paint.Style.STROKE
                     nc.drawRoundRect(x, top, x + iw, top + ih, r, r, box)
                 }
+                labelPaint.textAlign = Paint.Align.CENTER
+                nc.drawText(pageLabel, size.width / 2f, layout.footerBaseline, labelPaint)
                 layout.ornaments.forEach { o ->
                     ornPaint.textSize = o.size
                     ornPaint.style = Paint.Style.FILL
@@ -226,17 +238,90 @@ private fun PageCanvas(
                 }
             }
         }
+        // back out of the mushaf without first bringing up the bars: a small arrow at the header's corner
+        if (onBack != null) {
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val midY = layout.headerBaseline - layout.labelSize * 0.35f
+            val boxPx = with(density) { 36.dp.toPx() }
+            androidx.compose.foundation.layout.Box(
+                Modifier
+                    .absoluteOffset(
+                        x = with(density) { w.toDp() } - 26.dp, // its centre 30dp in from the screen's edge
+                        y = with(density) { (midY - boxPx / 2f).toDp() },
+                    )
+                    .size(36.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .springClick(label = t("رجوع"), onClick = onBack),
+                contentAlignment = Alignment.Center,
+            ) {
+                androidx.compose.material3.Icon(Ic.back, t("رجوع"), tint = c.muted, modifier = Modifier.size(20.dp))
+            }
+        }
+        if (layout.meaningsTop >= 0f) {
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            PageMeanings(q, page, useTajweed, onTap,
+                Modifier.fillMaxWidth().padding(top = with(density) { layout.meaningsTop.toDp() }).fillMaxSize())
+        }
     }
 }
 
-private fun layoutPage(q: QuranData, page: Int, tf: Typeface, w: Float, h: Float, tajweed: Boolean = false): PageLayout {
+/**
+ * Under the page's text: the meanings of its uncommon words (السراج في بيان غريب القرآن), for the
+ * verses that begin on this page, flowing as one quiet paragraph; it scrolls if it runs long.
+ */
+@Composable
+private fun PageMeanings(q: QuranData, page: Int, tajweed: Boolean, onTap: () -> Unit, modifier: Modifier) {
+    val c = LocalColors.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val all by androidx.compose.runtime.produceState(com.kouwis.alzkr.data.Meanings.peek(), Unit) {
+        if (value == null) value = com.kouwis.alzkr.data.Meanings.load(ctx)
+    }
+    val items = remember(all, page, tajweed) {
+        val m = all ?: return@remember emptyList()
+        q.versesOnPage(page, tajweed)
+            .filter { (s, a) -> q.pageOf(s, a, tajweed) == page }
+            .flatMap { (s, a) -> m["$s:$a"].orEmpty() }
+    }
+    if (items.isEmpty()) return
+    val word = if (c.dark) Color(0xFFC77682) else Color(0xFF8A2D3A)
+    val text = remember(items, word, c.ink) {
+        androidx.compose.ui.text.buildAnnotatedString {
+            items.forEachIndexed { i, (w, m) ->
+                if (i > 0) append("   ")
+                withStyle(androidx.compose.ui.text.SpanStyle(color = word, fontFamily = AppFonts.naskhBold)) { append(w) }
+                withStyle(androidx.compose.ui.text.SpanStyle(color = word)) { append(": ") }
+                append(m)
+            }
+        }
+    }
+    val tap by rememberUpdatedState(onTap)
+    Column(
+        modifier
+            .pointerInput(Unit) { detectTapGestures(onTap = { tap() }) }
+            .verticalScroll(rememberScrollState()),
+    ) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp).fillMaxWidth(0.4f).height(1.dp)
+                .background(if (c.dark) Color(0xFF3A2A2C) else Color(0xFFE3DADB)),
+        )
+        Text(
+            text, color = c.ink.copy(alpha = 0.86f), fontSize = 12.5.sp, lineHeight = 22.sp,
+            fontFamily = AppFonts.naskh, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        )
+    }
+}
+
+private fun layoutPage(q: QuranData, page: Int, tf: Typeface, w: Float, h: Float, tajweed: Boolean = false, meanings: Boolean = false): PageLayout {
     val lines = if (tajweed) q.pagesTajweed[page - 1] else q.pages[page - 1]
     val lineEm = if (tajweed) q.meta.lineEmTajweed else q.meta.lineEm
     // Keep the printed page's proportions: never taller than the real text block,
     // with room just above it for surah/juz and just below it for the page number.
     val labelRoom = w * 1.62f / 15f
     val blockH = minOf(h - 2f * labelRoom, w * 1.62f)
-    val blockTop = (h - blockH) / 2f
+    // with the word meanings, the text sits up under its header and the meanings take the room
+    // left at the foot (only when there is a useful amount of it: a few lines)
+    val withMeanings = meanings && h - blockH - labelRoom * 2.3f >= labelRoom * 1.6f
+    val blockTop = if (withMeanings) labelRoom else (h - blockH) / 2f
     val lineH = blockH / 15f
     val opening = page <= 2 // al-Fatiha and the start of al-Baqara: short centred lines, set tight
     val labelSize = labelRoom * 0.42f
@@ -356,7 +441,9 @@ private fun layoutPage(q: QuranData, page: Int, tf: Typeface, w: Float, h: Float
         size, words, ornaments, labelSize,
         // labels sit in the middle of the margin: away from the text and away from the edge
         headerBaseline = blockTop - minOf(blockTop * 0.5f, labelRoom * 1.1f) + labelSize * 0.35f,
-        footerBaseline = blockTop + blockH + minOf((h - blockTop - blockH) * 0.5f, labelRoom * 1.1f) + labelSize * 0.35f,
+        footerBaseline = if (withMeanings) blockTop + blockH + labelRoom * 0.55f + labelSize * 0.35f
+            else blockTop + blockH + minOf((h - blockTop - blockH) * 0.5f, labelRoom * 1.1f) + labelSize * 0.35f,
+        meaningsTop = if (withMeanings) blockTop + blockH + labelRoom * 0.55f + labelSize * 1.2f else -1f,
     )
 }
 
@@ -404,7 +491,7 @@ fun MushafPageTall(
     tajweed: Boolean = false,
     mistakes: Map<String, Set<Int>> = emptyMap(),
 ) {
-    MushafPage(q, page, selected, onLongPressVerse, onTap, Modifier.fillMaxWidth().height(width * 1.6f), focus, tajweed, mistakes)
+    MushafPage(q, page, selected, onLongPressVerse, onTap, Modifier.fillMaxWidth().height(width * 1.6f), focus, tajweed, mistakes, meanings = false)
 }
 
 /** Real mushaf surah frame (QCF_BSML) with the surah name, for the verse-by-verse list. */

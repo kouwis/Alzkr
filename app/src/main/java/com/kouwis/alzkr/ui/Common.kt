@@ -132,16 +132,14 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
 @Composable
 fun NumberBadge(n: String) {
     val c = LocalColors.current
+    // a plain number in a thin ring: quiet, like the rest of the list
     Box(
         Modifier
-            .size(34.dp)
-            .rotate(45f)
-            .clip(RoundedCornerShape(9.dp))
-            // the palette's night and mint
-            .background(Color(0xFF36171B)),
+            .size(32.dp)
+            .border(1.dp, c.border, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Text(n, color = Color(0xFFD8CACC), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.rotate(-45f))
+        Text(n, color = c.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
