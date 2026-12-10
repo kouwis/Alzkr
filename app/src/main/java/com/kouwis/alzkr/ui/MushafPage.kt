@@ -544,10 +544,10 @@ private fun ReflowPage(
         lines.forEach { l ->
             when (l) {
                 is PageLine.Text -> run.addAll(l.words)
-                else -> { if (run.isNotEmpty()) { out += run; run = ArrayList() }; out += l }
+                else -> { if (run.isNotEmpty()) { out.add(run); run = ArrayList() }; out.add(l) }
             }
         }
-        if (run.isNotEmpty()) out += run
+        if (run.isNotEmpty()) out.add(run)
         out
     }
     val surahLabel = q.surahName(q.surahOfPage(page, tajweed))
@@ -598,16 +598,16 @@ private fun ReflowPage(
                             }
                         }
                     }
-                    var laid by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+                    val laidState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
                     Text(
                         text, color = c.ink, fontSize = size, lineHeight = size * 1.85f, fontFamily = family,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Justify,
-                        onTextLayout = { laid = it },
+                        onTextLayout = { laidState.value = it },
                         modifier = Modifier.fillMaxWidth().pointerInput(text) {
                             detectTapGestures(
                                 onTap = { tap() },
                                 onLongPress = { pos ->
-                                    val l = laid ?: return@detectTapGestures
+                                    val l = laidState.value ?: return@detectTapGestures
                                     val off = l.getOffsetForPosition(pos)
                                     text.getStringAnnotations("v", off, off).firstOrNull()?.let {
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
