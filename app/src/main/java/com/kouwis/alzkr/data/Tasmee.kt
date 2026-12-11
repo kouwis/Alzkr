@@ -62,6 +62,16 @@ object Tasmee {
     private val marks = Regex("[ؐ-ًؚ-ٰٟۖ-ۭـ]")
 
     /** A word reduced to its bare letters, so that the speech service's spelling and the mushaf's meet. */
+    /**
+     * The word as it is said in full: the mushaf's small alif (ٰ) read as «ا» (قَٰتِلُوهُمۡ → قاتلوهم,
+     * ٱلصَّلَوٰةَ → الصلاة), its small yaa and waw as letters. [norm] drops them instead (هَٰذَا → هذا);
+     * a word may be heard either way, so both are tried.
+     */
+    fun normSaid(s: String): String = norm(
+        s.replace("ىٰ", "ى").replace("وٰ", "ا").replace("\u0670", "ا")
+            .replace('\u06E7', 'ي').replace('\u06E6', 'ي').replace('\u06E5', 'و')
+    )
+
     fun norm(s: String): String = marks.replace(s, "")
         .replace('ٱ', 'ا').replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
         .replace('ى', 'ي').replace('ة', 'ه').replace('ؤ', 'و').replace('ئ', 'ي').replace("ء", "")
@@ -121,6 +131,29 @@ object Tasmee {
      * Lines up what was heard with the page's words, from [from] on (a few words may be skipped,
      * and a word the service split in two is joined back). Returns the indices matched, in order.
      */
+    /**
+     * Word by word, in the mushaf's order: from [from], only the word whose turn it is can be heard;
+     * anything else heard is passed over (a word said again, a slip, a word the service guessed wrong).
+     * Words already recited are stepped over. Returns where the turn now is, and how many heard words
+     * were used to get there.
+     */
+    fun follow(heard: List<String>, words: List<Word>, from: Int, done: (Int) -> Boolean): Pair<Int, Int> {
+        var p = from
+        while (p < words.size && done(p)) p++
+        var t = 0
+        var used = 0
+        while (t < heard.size && p < words.size) {
+            var n = 0
+            // the word as heard, or split by the service into two or three (يا أيها, ألف لام ميم)
+            for (k in 1..minOf(3, heard.size - t)) if (same(heard.subList(t, t + k).joinToString(""), words[p])) { n = k; break }
+            if (n > 0) {
+                t += n; used = t; p++
+                while (p < words.size && done(p)) p++
+            } else t++
+        }
+        return p to used
+    }
+
     fun align(heard: List<String>, words: List<Word>, from: Int): List<Int> {
         val out = ArrayList<Int>()
         var i = from

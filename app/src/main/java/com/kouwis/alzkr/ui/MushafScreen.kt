@@ -249,37 +249,71 @@ fun MushafScreen(
     val askMic = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) ear.start() else Toast.makeText(ctx, t("اسمح للتطبيق باستخدام الميكروفون"), Toast.LENGTH_LONG).show()
     }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { ear.stop() } }
+    // the microphone closes when the mushaf is left, and when the app goes out of sight
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) ear.stop() }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs); ear.stop() }
+    }
     LaunchedEffect(tasmee) {
         if (tasmee) { if (recitation != null) com.kouwis.alzkr.audio.QuranAudio.stop(ctx) } else ear.stop()
     }
     val tasmeeWords = remember(currentPage) { tasmeeWordsOf(q, currentPage) }
+    // the word whose turn it is on this page (-1: the first not yet recited)
     var pointer by remember(currentPage) { mutableIntStateOf(-1) }
+    // where this hearing started on the page, and how many of its words belong to pages already turned
     var hearingStart by remember { mutableIntStateOf(-1) }
-    ear.onNewHearing = { hearingStart = -1 }
+    var skipHeard by remember { mutableIntStateOf(0) }
+    ear.onNewHearing = { hearingStart = -1; skipHeard = 0 }
+    val tasmeeDone = { k: Int -> tasmeeWords[k].wi in com.kouwis.alzkr.data.Tasmee.words(tasmeeWords[k].key) }
+    fun turnFrom(): Int { var p = if (pointer >= 0) pointer else 0; while (p < tasmeeWords.size && tasmeeDone(p)) p++; return p }
+    fun markWords(range: Iterable<Int>) {
+        // each word shown; a verse's number shows with its last word
+        val marks = range.filter { it in tasmeeWords.indices }.flatMap { k ->
+            val w = tasmeeWords[k]
+            if (w.wi + 1 == w.count) listOf(w.key to w.wi, w.key to w.count) else listOf(w.key to w.wi)
+        }
+        com.kouwis.alzkr.data.Tasmee.mark(ctx, marks)
+    }
+    // the page recited to its end: on to the next, and the listening goes on there
+    fun pageEnded(heardUsed: Int) {
+        if (tasmeeWords.isNotEmpty() && tasmeeWords.indices.all(tasmeeDone) && currentPage < 604) {
+            skipHeard += heardUsed
+            hearingStart = -1
+            follow = currentPage + 1; followTick++
+        }
+    }
     ear.onHeard = { guesses ->
         val words = tasmeeWords
-        val done = { k: Int -> words[k].wi in com.kouwis.alzkr.data.Tasmee.words(words[k].key) }
-        // of the service's guesses, the one that lines up with the most words of the page
-        var best: List<Int> = emptyList(); var bestStart = -1
-        if (words.isNotEmpty()) for (heard in guesses) {
-            val tokens = heard.map { com.kouwis.alzkr.data.Tasmee.norm(it) }.filter { it.isNotEmpty() }
-            if (tokens.isEmpty()) continue
-            val prefer = if (pointer >= 0) pointer else words.indices.firstOrNull { !done(it) } ?: 0
-            val start = if (hearingStart >= 0) hearingStart else com.kouwis.alzkr.data.Tasmee.anchor(tokens, words, prefer, done)
-            if (start < 0) continue
-            val hit = com.kouwis.alzkr.data.Tasmee.align(tokens, words, start)
-            if (hit.size > best.size) { best = hit; bestStart = start }
-        }
-        if (best.isNotEmpty()) {
-            if (hearingStart < 0) hearingStart = bestStart
-            // each word heard; a verse's number shows with its last word
-            val marks = best.flatMap { k ->
-                val w = words[k]
-                if (w.wi + 1 == w.count) listOf(w.key to w.wi, w.key to w.count) else listOf(w.key to w.wi)
+        if (words.isNotEmpty()) {
+            if (hearingStart < 0) hearingStart = turnFrom()
+            // of the service's guesses, the one that goes furthest, word by word
+            var best = hearingStart to 0
+            for (heard in guesses) {
+                val tokens = heard.drop(skipHeard).map { com.kouwis.alzkr.data.Tasmee.norm(it) }.filter { it.isNotEmpty() }
+                if (tokens.isEmpty()) continue
+                val r = com.kouwis.alzkr.data.Tasmee.follow(tokens, words, hearingStart, tasmeeDone)
+                if (r.first > best.first) best = r
             }
-            com.kouwis.alzkr.data.Tasmee.mark(ctx, marks)
-            pointer = best.last() + 1
+            if (best.first > hearingStart) {
+                markWords(hearingStart until best.first)
+                pointer = best.first
+                pageEnded(best.second)
+            }
+        }
+    }
+    // «كلمة»: the word whose turn it is; «الآية»: the rest of its verse
+    val hintWord = {
+        val p = turnFrom()
+        if (p < tasmeeWords.size) { markWords(listOf(p)); pointer = p + 1; pageEnded(0) }
+    }
+    val hintVerse = {
+        val p = turnFrom()
+        if (p < tasmeeWords.size) {
+            val key = tasmeeWords[p].key
+            val end = (p until tasmeeWords.size).firstOrNull { tasmeeWords[it].key != key } ?: tasmeeWords.size
+            markWords(p until end); pointer = end; pageEnded(0)
         }
     }
     LaunchedEffect(Unit) { com.kouwis.alzkr.audio.QuranAudio.loadOptions(ctx) }
@@ -377,7 +411,7 @@ fun MushafScreen(
             )
         }
 
-        if (tasmee) TasmeeBar(q, currentPage, ear, onStart = {
+        if (tasmee) TasmeeBar(q, currentPage, ear, onHintWord = hintWord, onHintVerse = hintVerse, onStart = {
             if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) ear.start()
             else askMic.launch(android.Manifest.permission.RECORD_AUDIO)
         })
@@ -914,7 +948,9 @@ internal fun tasmeeWordsOf(q: QuranData, page: Int): List<com.kouwis.alzkr.data.
             val words = texts.getOrPut(wd.key) { q.simple(wd.surah, wd.ayah).split(' ').filter { it.isNotBlank() } }
             if (wi < words.size) {
                 val bare = com.kouwis.alzkr.data.Tasmee.norm(words[wi])
-                out += com.kouwis.alzkr.data.Tasmee.Word(wd.key, wi, bare, words.size, com.kouwis.alzkr.data.Tasmee.altsOf(wd.surah, wd.ayah, wi, bare))
+                val said = com.kouwis.alzkr.data.Tasmee.normSaid(words[wi])
+                val alts = com.kouwis.alzkr.data.Tasmee.altsOf(wd.surah, wd.ayah, wi, bare) + listOf(said).filter { it != bare }
+                out += com.kouwis.alzkr.data.Tasmee.Word(wd.key, wi, bare, words.size, alts)
             }
         }
     }
@@ -923,14 +959,25 @@ internal fun tasmeeWordsOf(q: QuranData, page: Int): List<com.kouwis.alzkr.data.
 
 /** «التسميع» at the foot of the page: the microphone, how much of the page is recited, start and stop. */
 @Composable
-private fun BoxScope.TasmeeBar(q: QuranData, page: Int, ear: TasmeeEar, onStart: () -> Unit) {
+private fun BoxScope.TasmeeBar(q: QuranData, page: Int, ear: TasmeeEar, onHintWord: () -> Unit, onHintVerse: () -> Unit, onStart: () -> Unit) {
     val c = LocalColors.current
     @Suppress("UNUSED_VARIABLE") val v = com.kouwis.alzkr.data.Tasmee.version
     val words = remember(page) { tasmeeWordsOf(q, page) }
     val pct = if (words.isEmpty()) 0 else words.count { it.wi in com.kouwis.alzkr.data.Tasmee.words(it.key) } * 100 / words.size
     val pulse by androidx.compose.animation.core.animateFloatAsState(if (ear.listening) 1f + ear.level * 0.35f else 1f, label = "mic")
+    Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 18.dp)) {
+    // help when the memory stops: the next word, or the rest of the verse
+    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        for ((label, act) in listOf(t("الكلمة التالية") to onHintWord, t("أظهر الآية") to onHintVerse)) Text(
+            label, color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF1C2541))
+                .border(1.dp, Color(0xFF34405C), RoundedCornerShape(18.dp))
+                .springClick(role = Role.Button, label = label) { act() }
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+    }
     Row(
-        Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 18.dp)
+        Modifier
             .fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color(0xFF1C2541))
             .border(1.dp, Color(0xFF34405C), RoundedCornerShape(28.dp)).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -953,6 +1000,7 @@ private fun BoxScope.TasmeeBar(q: QuranData, page: Int, ear: TasmeeEar, onStart:
                 .springClick(role = Role.Button, label = if (ear.listening) t("إيقاف") else t("ابدأ")) { if (ear.listening) ear.stop() else onStart() }
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         )
+    }
     }
 }
 
