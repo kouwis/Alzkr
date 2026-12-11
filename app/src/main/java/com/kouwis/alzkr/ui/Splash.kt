@@ -85,14 +85,14 @@ fun Splash(onDone: () -> Unit) {
         ) {
             Box(contentAlignment = Alignment.Center) {
                 // the light behind it
-                Canvas(Modifier.size(300.dp)) {
+                Canvas(Modifier.size(370.dp)) {
                     val g = glow.value
                     if (g > 0f) drawCircle(
                         Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f * g), Color.Transparent), center, size.minDimension / 2 * (0.55f + 0.45f * g)),
                         size.minDimension / 2,
                     )
                 }
-                Canvas(Modifier.size(250.dp).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+                Canvas(Modifier.size(310.dp).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
                     mark(open.value, rise.value, minarets.value, crescent.value)
                 }
             }
