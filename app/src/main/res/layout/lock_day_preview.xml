@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Its look in the phone's widget list. A lock-screen widget: one to three short lines, white (the phone draws the capsule and may tint the text). -->
+<!-- Its look in the phone's widget list: as the widget, with the prayer coming and the time left. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
@@ -14,12 +14,12 @@
     <TextView
         android:id="@+id/line1"
         android:text="@string/lp_day"
-        android:textSize="22sp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:includeFontPadding="false"
         android:singleLine="true"
         android:textColor="#FFFFFFFF"
+        android:textSize="22sp"
         android:textStyle="bold" />
     <ProgressBar
         android:id="@+id/bar"
@@ -29,26 +29,19 @@
         android:layout_marginTop="4dp"
         android:layout_marginBottom="3dp"
         android:max="1000"
+        android:progress="620"
         android:progressTint="#FFFFFFFF"
         android:progressBackgroundTint="#66FFFFFF"
         android:visibility="gone" />
     <TextView
         android:id="@+id/line2"
+        android:text="@string/lp_nextline"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:includeFontPadding="false"
         android:singleLine="true"
         android:textColor="#FFFFFFFF"
         android:textSize="13sp"
-        android:textStyle="bold"
-        android:visibility="gone" />
-    <TextView
-        android:id="@+id/line3"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:includeFontPadding="false"
-        android:singleLine="true"
-        android:textColor="#E6FFFFFF"
-        android:textSize="12sp"
-        android:visibility="gone" />
+        android:textStyle="bold" />
+    <TextView android:id="@+id/line3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
 </LinearLayout>

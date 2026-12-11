@@ -349,7 +349,7 @@ object WidgetUpdater {
         WidgetKind.entries.forEach { k ->
             val (w, h) = WidgetRenderer.defaultSize(k)
             // sharp: the picture goes as a file, so its size does not matter
-            val rv = previewViews(context, k, if (k.lock) WidgetStyle(bg = "smoke") else WidgetStyle(bg = "midnight"), data, w, h, density, "preview_${k.id}")
+            val rv = previewViews(context, k, if (k.lock) WidgetStyle(bg = "smoke") else WidgetStyle(), data, w, h, density, "preview_${k.id}")
             ok = ok && runCatching {
                 m.setWidgetPreview(ComponentName(context, k.receiver()), android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN or android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD, rv)
             }.getOrDefault(false)

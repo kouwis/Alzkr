@@ -49,10 +49,11 @@
     <string name="lp_year">١٤٤٨ هـ</string>
     <string name="lp_hijri_full">١٤ جمادى الآخرة ١٤٤٨</string>
     <string name="lp_greg">٢٤ نوفمبر ٢٠٢٦</string>
-    <string name="lp_next">الفجر ٤:٥٨</string>
+    <string name="lp_next">الفجر</string>
     <string name="lp_left">بعد ٧ س ٣٠ د</string>
+    <string name="lp_nextline">الفجر · بعد ٧ س ٣٠ د</string>
     <string name="lp_fajr">الفجر</string>
-    <string name="lp_time">٤:٥٨</string>
+    <string name="lp_time">بعد ٧ س ٣٠ د</string>
     <string name="lp_dhikr">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</string>
     <string name="lp_n0">الفجر</string>
     <string name="lp_n1">الظهر</string>

@@ -45,8 +45,9 @@ object LockNotice {
             context, 73, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val title = ArabicText.digitsOf("${d.headline} · ${d.targetTime}")
-        val text = ArabicText.digitsOf(listOf(d.remaining, d.place).filter { it.isNotBlank() }.joinToString(" · "))
+        // the prayer coming and the time left
+        val title = ArabicText.digitsOf("${d.headline} · ${d.remaining}")
+        val text = ArabicText.digitsOf(d.place)
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(title)

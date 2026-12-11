@@ -59,20 +59,22 @@ object LockWidgets {
             if (sp != null) v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp)
         }
         val hijri = dg("${d.hijriDay} ${d.hijriMonth}")
+        // in each: the prayer coming and the time left, not the time it is called
+        val next = dg("${d.headline} · ${d.remaining}")
         when (k) {
-            WidgetKind.LockDay -> { line(R.id.line1, d.weekday, 22f); line(R.id.line2, null); line(R.id.line3, null) }
-            WidgetKind.LockHijri -> { line(R.id.line1, hijri, 17f); line(R.id.line2, dg(t("{0} هـ", d.hijriYear.toString()))); line(R.id.line3, null) }
-            WidgetKind.LockDates -> { line(R.id.line1, d.weekday, 13f); line(R.id.line2, dg("$hijri ${d.hijriYear}")); line(R.id.line3, dg(d.gregorian)) }
-            WidgetKind.LockNext -> { line(R.id.line1, "${d.headline} ${dg(d.targetTime)}", 16f); line(R.id.line2, dg(d.remaining)); line(R.id.line3, null) }
+            WidgetKind.LockDay -> { line(R.id.line1, d.weekday, 22f); line(R.id.line2, next); line(R.id.line3, null) }
+            WidgetKind.LockHijri -> { line(R.id.line1, hijri, 17f); line(R.id.line2, dg(t("{0} هـ", d.hijriYear.toString()))); line(R.id.line3, next) }
+            WidgetKind.LockDates -> { line(R.id.line1, "${d.weekday} · ${dg(d.gregorianShort)}", 13f); line(R.id.line2, dg("$hijri ${d.hijriYear}")); line(R.id.line3, next) }
+            WidgetKind.LockNext -> { line(R.id.line1, d.headline, 16f); line(R.id.line2, dg(d.remaining)); line(R.id.line3, null) }
             WidgetKind.LockBar -> {
-                line(R.id.line1, d.headline, 15f); line(R.id.line2, dg(d.targetTime)); line(R.id.line3, null)
+                line(R.id.line1, d.headline, 15f); line(R.id.line2, dg(d.remaining)); line(R.id.line3, null)
                 v.setViewVisibility(R.id.bar, View.VISIBLE)
                 v.setProgressBar(R.id.bar, 1000, (d.progress.coerceIn(0f, 1f) * 1000).toInt(), false)
             }
             else -> {
                 val list = WidgetRenderer.shortAdhkar
                 val txt = list[(java.time.LocalDate.now().dayOfYear * 24 + java.time.LocalTime.now().hour) % list.size]
-                line(R.id.line1, txt, 14f); line(R.id.line2, null); line(R.id.line3, null)
+                line(R.id.line1, txt, 14f); line(R.id.line2, next); line(R.id.line3, null)
             }
         }
         v.setOnClickPendingIntent(android.R.id.background, open)

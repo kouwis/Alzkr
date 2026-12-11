@@ -75,7 +75,7 @@ class WidgetTheme(val id: String, val arName: String, val colors: List<Long>, va
 }
 
 val WidgetThemes = listOf(
-    WidgetTheme("auto", "حسب وضع الهاتف", emptyList()),
+    WidgetTheme("auto", "ثيم التطبيق (فاتح وداكن)", emptyList()),
     WidgetTheme("glass", "زجاجي", emptyList()),
     WidgetTheme("smoke", "زجاج داكن", emptyList()),
     WidgetTheme("clear", "شفاف", emptyList()),
@@ -131,12 +131,18 @@ data class WidgetStyle(
             else -> theme?.light == true
         }
     }
-    val ink: Color get() = if (lightBg) Color(0xFF14171C) else Color.White
-    val soft: Color get() = ink.copy(alpha = if (lightBg) 0.62f else 0.72f)
-    val faint: Color get() = ink.copy(alpha = if (lightBg) 0.10f else 0.14f)
-    val accentColor: Color get() = WidgetAccents.firstOrNull { it.id == accent }.let { a ->
-        Color((if (lightBg) a?.onLight else a?.onDark) ?: if (lightBg) 0xFF9A6B12 else 0xFFF5C76B)
+    /** the app's own theme («ليل ورمل»): its navy on white by day, its sand on night blue by night */
+    private val appTheme: Boolean get() = bg == "auto" && text == "auto"
+    val ink: Color get() = when {
+        appTheme -> if (lightBg) Color(0xFF232D4B) else Color(0xFFECE6D8)
+        else -> if (lightBg) Color(0xFF14171C) else Color.White
     }
+    val soft: Color get() = if (appTheme && lightBg) Color(0xFF6B7388) else ink.copy(alpha = if (lightBg) 0.62f else 0.72f)
+    val faint: Color get() = ink.copy(alpha = if (lightBg) 0.09f else 0.12f)
+    val accentColor: Color get() = if (appTheme && accent == "gold") Color(if (lightBg) 0xFF9A7637 else 0xFFD4B47A)
+        else WidgetAccents.firstOrNull { it.id == accent }.let { a ->
+            Color((if (lightBg) a?.onLight else a?.onDark) ?: if (lightBg) 0xFF9A6B12 else 0xFFF5C76B)
+        }
 
     private fun luminance(c: Long): Float {
         val r = ((c shr 16) and 0xFF) / 255f; val g = ((c shr 8) and 0xFF) / 255f; val b = (c and 0xFF) / 255f
@@ -288,8 +294,11 @@ object WidgetStyles {
                 c.drawRect(rect, p)
             }
             s.bg == "auto" -> {
-                p.color = (if (night) Color(0xFF1C1C1E) else Color.White).toArgb()
+                // the app's cards: white to its pale blue-grey by day, its night blue by night
+                val (a, b) = if (night) Color(0xFF1E2638) to Color(0xFF131926) else Color.White to Color(0xFFF1F3F8)
+                p.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(a.toArgb(), b.toArgb()), null, Shader.TileMode.CLAMP)
                 c.drawRect(rect, p)
+                p.shader = null
             }
             s.bg == "glass" || s.bg == "smoke" -> {
                 val dark = s.bg == "smoke"
@@ -313,7 +322,11 @@ object WidgetStyles {
         p.shader = null
         p.style = Paint.Style.STROKE
         p.strokeWidth = 1.2f * scale
-        p.color = (if (s.lightBg) Color.Black.copy(alpha = 0.06f) else Color.White.copy(alpha = if (s.bg == "glass") 0.30f else 0.12f)).toArgb()
+        p.color = when {
+            s.bg == "auto" -> if (s.lightBg) Color(0xFFCDD3E0) else Color(0xFF34405C)
+            s.lightBg -> Color.Black.copy(alpha = 0.06f)
+            else -> Color.White.copy(alpha = if (s.bg == "glass") 0.30f else 0.12f)
+        }.toArgb()
         val inset = p.strokeWidth / 2
         c.drawRoundRect(RectF(inset, inset, w - inset, h - inset), r - inset, r - inset, p)
         return bmp

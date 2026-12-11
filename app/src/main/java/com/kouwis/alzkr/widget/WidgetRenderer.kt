@@ -181,6 +181,9 @@ object WidgetRenderer {
             .map { Slot(it.name, it.time, it.prayer == d.next.prayer, if (it.prayer.name == "Sunrise") null else it.iqama ?: "—") } +
             listOfNotNull(d.lastThird.takeIf { s.lastThird && it.isNotBlank() }?.let { Slot(t("الثلث الأخير"), it, false) })
 
+    /** «العصر · بعد ١ س ٢٤ د»: the prayer coming and the time left (not the time it is called) */
+    private fun Ink.nextLine(d: WidgetSnapshot) = "${d.headline}  ·  ${dg(d.remaining)}"
+
     // ---------------- prayer widgets ----------------
 
     private fun prayers(i: Ink, d: WidgetSnapshot) = with(i) {
@@ -190,8 +193,7 @@ object WidgetRenderer {
         val st = Stack(i, xAt(pad, colW), colW)
         textLine(st, 0f, d.place, 12f, soft, bold = false)
         textLine(st, 2f, d.headline, 25f, ink)
-        textLine(st, 0f, dg(d.targetTime), 36f, ink)
-        textLine(st, 2f, dg(d.remaining), 14f, accent)
+        textLine(st, 2f, dg(d.remaining), 27f, accent)
         st.drawCentered(pad * 0.7f, h - pad * 0.7f)
         // all the times on the other side
         val lx = xAt(pad + colW + px(14f), colW)
@@ -211,9 +213,8 @@ object WidgetRenderer {
         val pad = px(16f)
         val st = Stack(i, pad, w - pad * 2)
         textLine(st, 0f, d.place, 11.5f, soft, bold = false, align = Align.Center)
-        textLine(st, 2f, d.headline, 22f, ink, align = Align.Center)
-        textLine(st, 0f, dg(d.targetTime), 34f, ink, align = Align.Center)
-        textLine(st, 2f, dg(d.remaining), 14f, accent, align = Align.Center)
+        textLine(st, 2f, d.headline, 24f, ink, align = Align.Center)
+        textLine(st, 2f, dg(d.remaining), 21f, accent, align = Align.Center)
         st.drawCentered(pad * 0.6f, h - pad * 0.6f)
     }
 
@@ -237,7 +238,14 @@ object WidgetRenderer {
         if (h > px(110f)) {
             pair(d.headline, dg(d.remaining), pad, pad, w - pad * 2, 16f, 14f)
             columns(d, pad, w - pad * 2, h - pad - block, 12.5f, 17f)
-        } else columns(d, pad, w - pad * 2, (h - block) / 2f, 12.5f, 17f)
+        } else {
+            // one cell high: the coming prayer and the time left above the times, all smaller
+            val small = lineH(11.5f) + lineH(15f)
+            val head = lineH(12.5f)
+            val top = ((h - head - px(6f) - small) / 2f).coerceAtLeast(px(4f))
+            text(nextLine(d), pad, top, w - pad * 2, 12.5f, accent, align = Align.Center)
+            columns(d, pad, w - pad * 2, top + head + px(6f), 11.5f, 15f)
+        }
     }
 
     /**
@@ -256,7 +264,7 @@ object WidgetRenderer {
         // a little below the middle: nearer the next prayer than the date
         val midY = topY + topH + ((botY - topY - topH) - colH) * 0.62f
         columns(d, pad, inner, midY, 13f, 18f)
-        pair("${d.headline}  ${dg(d.targetTime)}", dg(d.remaining), pad, botY, inner, 15f, 15f, startColor = accent)
+        pair(d.headline, dg(d.remaining), pad, botY, inner, 15f, 15f, startColor = ink)
     }
 
     private fun table(i: Ink, d: WidgetSnapshot) = with(i) {
@@ -329,6 +337,7 @@ object WidgetRenderer {
         textLine(st, 0f, d.hijriMonth, 24f, ink)
         textLine(st, 0f, d.weekday, 21f, accent)
         textLine(st, 2f, dg(d.gregorian), 14f, soft, bold = false)
+        textLine(st, 4f, nextLine(d), 13f, accent)
         st.drawCentered(pad * 0.5f, h - pad * 0.5f)
     }
 
@@ -339,7 +348,7 @@ object WidgetRenderer {
         val st = Stack(i, pad, w - pad * 2)
         textLine(st, 0f, dg("%d:%02d".format(java.util.Locale.US, h12, now.minute)), 50f, ink, align = Align.Center)
         textLine(st, 0f, "${d.weekday}، ${dg(d.gregorianShort)}", 15f, ink, align = Align.Center)
-        textLine(st, 4f, "${d.headline}  ${dg(d.targetTime)}  ·  ${dg(d.remaining)}", 14f, accent, align = Align.Center)
+        textLine(st, 4f, nextLine(d), 14f, accent, align = Align.Center)
         st.drawCentered(pad * 0.5f, h - pad * 0.5f)
     }
 
@@ -352,7 +361,7 @@ object WidgetRenderer {
         val pad = px(12f)
         val inner = w - pad * 2
         val five = d.rows.filter { it.prayer.name != "Sunrise" }
-        text(t("متابعة الصلوات"), pad + px(4f), pad, inner, 14f, accent)
+        text(nextLine(d), pad + px(4f), pad, inner - px(48f), 14f, accent)
         text(dg("${five.count { it.prayer.name in d.prayed }}/5"), pad, pad, inner - px(4f), 14f, soft, align = Align.End)
         val top = pad + px(TRACKER_HEAD_DP - 12f)
         val gap = px(6f)
@@ -385,7 +394,7 @@ object WidgetRenderer {
             ArabicText.brackets("﴿ ${d.ayah} ﴾").let { b -> StaticLayout.Builder.obtain(b, 0, b.length, p, inner.toInt().coerceAtLeast(1)).setMaxLines(lines).build().height.toFloat() }
         }
         var y = ((h - head - tmpH - foot) / 2f).coerceAtLeast(pad * 0.5f)
-        text(t("آية اليوم"), pad, y, inner, 12f, accent, align = Align.Center); y += head
+        pair(t("آية اليوم"), nextLine(d), pad, y, inner, 12f, 12f, startColor = soft, ratio = 0.4f); y += head
         y += text(ArabicText.brackets("﴿ ${d.ayah} ﴾"), pad, y, inner, 19f, ink, align = Align.Center, lines = lines, fit = false, face = quran) + px(6f)
         text(dg(d.ayahRef), pad, y, inner, 12f, soft, bold = false, align = Align.Center)
     }
@@ -400,7 +409,9 @@ object WidgetRenderer {
         val lines = if (h > px(170f)) 6 else 3
         val p = TextPaint().apply { typeface = quran; textSize = sp(18f) }
         val th = StaticLayout.Builder.obtain(d.dhikr, 0, d.dhikr.length, p, inner.toInt().coerceAtLeast(1)).setMaxLines(lines).build().height.toFloat()
-        text(d.dhikr, pad, ((h - foot - th) / 2f).coerceAtLeast(pad * 0.5f), inner, 18f, ink, align = Align.Center, lines = lines, fit = false, face = quran)
+        val head = lineH(12f) + px(6f)
+        text(nextLine(d), pad, pad * 0.7f, inner, 12f, accent, align = Align.Center)
+        text(d.dhikr, pad, (head + pad * 0.7f + (h - foot - head - pad * 0.7f - th) / 2f).coerceAtLeast(head + pad * 0.7f), inner, 18f, ink, align = Align.Center, lines = lines, fit = false, face = quran)
         val label = t("ذكر آخر")
         val bw = px(96f); val bh = lineH(12f) + px(12f)
         round((w - bw) / 2f, h - foot + (foot - bh) / 2f - px(4f), bw, bh, bh / 2f, faint)
@@ -414,7 +425,8 @@ object WidgetRenderer {
         val inner = w - pad * 2
         val foot = px(TASBIH_FOOT_DP)
         val st = Stack(i, pad, inner)
-        textLine(st, 0f, d.tasbihText, 15f, ink, align = Align.Center)
+        textLine(st, 0f, nextLine(d), 11f, accent, align = Align.Center)
+        textLine(st, 2f, d.tasbihText, 15f, ink, align = Align.Center)
         textLine(st, 0f, dg(d.tasbihCount.toString()), 44f, ink, align = Align.Center)
         textLine(st, 0f, t("من {0}", dg(WidgetData.TASBIH_TARGET.toString())), 12f, soft, bold = false, align = Align.Center)
         st.drawCentered(pad * 0.4f, h - foot)
@@ -429,7 +441,7 @@ object WidgetRenderer {
         val rowH = lineH(22f) + px(6f)
         val block = lineH(12f) + px(4f) + rowH * d.occasions.size
         var y = ((h - block) / 2f).coerceAtLeast(pad * 0.5f)
-        text(t("الأيام"), pad, y, inner, 12f, accent); y += lineH(12f) + px(4f)
+        text(nextLine(d), pad, y, inner, 12f, accent); y += lineH(12f) + px(4f)
         d.occasions.forEachIndexed { n, (name, days) ->
             if (n > 0) line(y - px(3f), pad, inner)
             pair(name, if (days == 0L) t("الآن") else dg(days.toString()), pad, y, inner, 15f, 22f, endColor = ink, ratio = 0.62f)
@@ -453,7 +465,7 @@ object WidgetRenderer {
         blocks.forEach { b ->
             when (b) {
                 "next" -> {
-                    pair("${d.headline}  ${dg(d.targetTime)}", dg(d.remaining), pad, y, inner, 21f, 15f)
+                    pair(d.headline, dg(d.remaining), pad, y, inner, 21f, 17f)
                 }
                 "times" -> columns(d, pad, inner, y + px(4f), 12.5f, 17f)
                 "date" -> {
@@ -475,18 +487,18 @@ object WidgetRenderer {
         st.drawCentered(pad * 0.5f, h - pad * 0.5f)
     }
 
-    private fun lockDay(i: Ink, d: WidgetSnapshot) = centred(i, Triple(d.weekday, 34f, i.ink))
+    private fun lockDay(i: Ink, d: WidgetSnapshot) = centred(i, Triple(d.weekday, 30f, i.ink), Triple(i.nextLine(d), 13f, i.soft))
 
     private fun lockHijri(i: Ink, d: WidgetSnapshot) = centred(
-        i, Triple(i.dg("${d.hijriDay} ${d.hijriMonth}"), 22f, i.ink), Triple(i.dg(t("{0} هـ", d.hijriYear.toString())), 15f, i.soft),
+        i, Triple(i.dg("${d.hijriDay} ${d.hijriMonth}"), 22f, i.ink), Triple(i.dg(t("{0} هـ", d.hijriYear.toString())), 13f, i.soft), Triple(i.nextLine(d), 12f, i.soft), gap = 0f,
     )
 
     private fun lockDates(i: Ink, d: WidgetSnapshot) = centred(
-        i, Triple(d.weekday, 14f, i.soft), Triple(i.dg("${d.hijriDay} ${d.hijriMonth} ${d.hijriYear}"), 18f, i.ink), Triple(i.dg(d.gregorian), 14f, i.soft), gap = 0f,
+        i, Triple("${d.weekday} · ${i.dg(d.gregorianShort)}", 13f, i.soft), Triple(i.dg("${d.hijriDay} ${d.hijriMonth} ${d.hijriYear}"), 17f, i.ink), Triple(i.nextLine(d), 12f, i.soft), gap = 0f,
     )
 
     private fun lockNext(i: Ink, d: WidgetSnapshot) = centred(
-        i, Triple("${d.headline}  ${i.dg(d.targetTime)}", 21f, i.ink), Triple(i.dg(d.remaining), 15f, i.accent),
+        i, Triple(d.headline, 21f, i.ink), Triple(i.dg(d.remaining), 16f, i.accent),
     )
 
     private fun lockBar(i: Ink, d: WidgetSnapshot) = with(i) {
@@ -499,7 +511,7 @@ object WidgetRenderer {
         val fw = inner * d.progress.coerceIn(0.03f, 1f)
         round(xAt(pad, fw), y, fw, px(6f), px(3f), ink)
         y += px(6f) + px(8f)
-        text(dg(d.targetTime), pad, y, inner, 16f, ink, align = Align.Center)
+        text(dg(d.remaining), pad, y, inner, 16f, ink, align = Align.Center)
     }
 
     private fun lockTimes(i: Ink, d: WidgetSnapshot) = with(i) {
@@ -520,8 +532,11 @@ object WidgetRenderer {
         val pad = px(12f)
         val inner = w - pad * 2
         val txt = shortAdhkar[(java.time.LocalDate.now().dayOfYear * 24 + java.time.LocalTime.now().hour) % shortAdhkar.size]
-        val p = TextPaint().apply { typeface = quran; textSize = sp(18f) }
+        val p = TextPaint().apply { typeface = quran; textSize = sp(16f) }
         val th = StaticLayout.Builder.obtain(txt, 0, txt.length, p, inner.toInt().coerceAtLeast(1)).setMaxLines(2).build().height.toFloat()
-        text(txt, pad, ((h - th) / 2f).coerceAtLeast(0f), inner, 18f, ink, align = Align.Center, lines = 2, fit = false, face = quran)
+        val foot = px(4f) + lineH(11f)
+        val y = ((h - th - foot) / 2f).coerceAtLeast(0f)
+        text(txt, pad, y, inner, 16f, ink, align = Align.Center, lines = 2, fit = false, face = quran)
+        text(nextLine(d), pad, y + th + px(4f), inner, 11f, soft, align = Align.Center)
     }
 }

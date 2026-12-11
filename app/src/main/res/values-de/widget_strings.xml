@@ -49,10 +49,11 @@
     <string name="lp_year">1448 AH</string>
     <string name="lp_hijri_full">14 Jumada al-Akhirah 1448</string>
     <string name="lp_greg">24 November 2026</string>
-    <string name="lp_next">Fajr 4:58</string>
+    <string name="lp_next">Fajr</string>
     <string name="lp_left">in 7h 30m</string>
+    <string name="lp_nextline">Fajr · in 7h 30m</string>
     <string name="lp_fajr">Fajr</string>
-    <string name="lp_time">4:58</string>
+    <string name="lp_time">in 7h 30m</string>
     <string name="lp_dhikr">SubhanAllahi wa bihamdihi</string>
     <string name="lp_n0">Fajr</string>
     <string name="lp_n1">Dhuhr</string>
