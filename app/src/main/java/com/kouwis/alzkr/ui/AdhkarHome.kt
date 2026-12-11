@@ -277,10 +277,14 @@ fun AdhkarHomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSe
                     }
                 }
             }
-            items(suggestions.size) { i ->
+            items(suggestions.size, key = { suggestions[it].title }) { i ->
                 val s = suggestions[i]
+                // swipe it aside: done, without opening it
+                SwipeToDone(enabled = s.id.isNotEmpty(), modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp), onDone = {
+                    scope.launch { store.markAdhkarDone(s.id) }
+                }) {
                 Row(
-                    Modifier.padding(start = 20.dp, end = 20.dp, top = if (i == 0) 10.dp else 10.dp)
+                    Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
                         .background(c.primarySoft)
@@ -297,6 +301,7 @@ fun AdhkarHomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSe
                         Text(s.sub, color = c.muted, fontSize = 12.sp)
                     }
                     Icon(Ic.forward, null, tint = c.muted, modifier = Modifier.size(18.dp))
+                }
                 }
             }
             item { TrackerEntry(prefs, { nav.go(Screen.Tracker) }, Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp)) }
@@ -364,7 +369,8 @@ fun AdhkarHomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSe
 }
 
 /** Something to say or do now: shown on the home and the adhkar home. */
-data class Suggestion(val title: String, val sub: String, val icon: ImageVector, val onClick: () -> Unit)
+/** [id]: what a swipe marks as done (the same mark as finishing it inside). */
+data class Suggestion(val title: String, val sub: String, val icon: ImageVector, val id: String = "", val onClick: () -> Unit)
 
 /**
  * What fits this moment of the day (the adhkar of its time, the prayer just prayed, the night's
@@ -404,49 +410,53 @@ fun suggestionsNow(q: QuranData, prefs: AppPrefs, nav: Nav, today: java.time.Loc
         listOf(Prayer.Fajr, Prayer.Dhuhr, Prayer.Asr, Prayer.Maghrib, Prayer.Isha).lastOrNull { minuteNow >= times.getValue(it) }?.let { p ->
             val adhan = times.getValue(p)
             if (minuteNow < adhan + 60 && !doneSince("after_prayer", at(today, adhan))) {
-                add(Suggestion(t("الأذكار بعد صلاة {0}", p.ar), t("تُقال بعد السلام من الصلاة"), AdhkarIc.afterPrayer) { nav.go(Screen.Adhkar("after_prayer")) })
+                add(Suggestion(t("الأذكار بعد صلاة {0}", p.ar), t("تُقال بعد السلام من الصلاة"), AdhkarIc.afterPrayer, id = "after_prayer") { nav.go(Screen.Adhkar("after_prayer")) })
             }
         }
         // the night: waking, qiyam in its last third, witr, sleep, and the evening adhkar if still not said
         if (beforeFajr && inLastThird && !doneSince("waking", at(today, 0))) {
-            add(Suggestion(t("أذكار الاستيقاظ"), t("عند الاستيقاظ من النوم"), AdhkarIc.alarm) { nav.go(Screen.Adhkar("waking")) })
+            add(Suggestion(t("أذكار الاستيقاظ"), t("عند الاستيقاظ من النوم"), AdhkarIc.alarm, id = "waking") { nav.go(Screen.Adhkar("waking")) })
         }
         if (inLastThird && !doneSince("qiyam", nightStart) && "qiyam" !in tracked) {
-            add(Suggestion(t("قيام الليل"), t("ثلث الليل الآخر، حتى أذان الفجر"), AdhkarIc.prayer) { nav.go(Screen.Adhkar("qiyam")) })
+            add(Suggestion(t("قيام الليل"), t("ثلث الليل الآخر، حتى أذان الفجر"), AdhkarIc.prayer, id = "qiyam") { nav.go(Screen.Adhkar("qiyam")) })
         }
         if (afterIsha && !doneSince("witr", nightStart) && "witr" !in tracked) {
-            add(Suggestion(t("صلاة الوتر"), t("من بعد العشاء إلى الفجر"), AdhkarIc.star) { nav.go(Screen.Adhkar("witr")) })
+            add(Suggestion(t("صلاة الوتر"), t("من بعد العشاء إلى الفجر"), AdhkarIc.star, id = "witr") { nav.go(Screen.Adhkar("witr")) })
         }
         if (afterIsha && !sleepDone) {
-            add(Suggestion(t("أذكار النوم"), t("من بعد العشاء، عند الاضطجاع للنوم"), AdhkarIc.bed) { nav.go(Screen.Adhkar("sleep")) })
+            add(Suggestion(t("أذكار النوم"), t("من بعد العشاء، عند الاضطجاع للنوم"), AdhkarIc.bed, id = "sleep") { nav.go(Screen.Adhkar("sleep")) })
         }
         if ((minuteNow >= asr || beforeFajr) && !eveningDone) {
-            add(Suggestion(t("أذكار المساء"), t("تُقال من العصر إلى قبل الفجر"), AdhkarIc.moon) { nav.go(Screen.Adhkar("evening")) })
+            add(Suggestion(t("أذكار المساء"), t("تُقال من العصر إلى قبل الفجر"), AdhkarIc.moon, id = "evening") { nav.go(Screen.Adhkar("evening")) })
         }
         // the day: morning adhkar from Fajr till Asr; waking till sunrise; duha from the sun's rising till just before Dhuhr
         if (!beforeFajr && minuteNow < sunrise && !doneSince("waking", at(today, 0))) {
-            add(Suggestion(t("أذكار الاستيقاظ"), t("عند الاستيقاظ من النوم"), AdhkarIc.alarm) { nav.go(Screen.Adhkar("waking")) })
+            add(Suggestion(t("أذكار الاستيقاظ"), t("عند الاستيقاظ من النوم"), AdhkarIc.alarm, id = "waking") { nav.go(Screen.Adhkar("waking")) })
         }
         if (!beforeFajr && minuteNow < asr && !morningDone) {
-            add(Suggestion(t("أذكار الصباح"), t("تُقال من الفجر إلى ما قبل العصر"), AdhkarIc.sun) { nav.go(Screen.Adhkar("morning")) })
+            add(Suggestion(t("أذكار الصباح"), t("تُقال من الفجر إلى ما قبل العصر"), AdhkarIc.sun, id = "morning") { nav.go(Screen.Adhkar("morning")) })
         }
         if (minuteNow >= sunrise + 15 && minuteNow < dhuhr - 10 && !doneSince("duha", at(today, fajr)) && "duha" !in tracked) {
             add(Suggestion(
                 t("صلاة الضحى"),
                 if (minuteNow >= dhuhr - 40) t("قارب وقتها على الانتهاء، تُصلّى قبيل الظهر") else t("وقتها من ارتفاع الشمس إلى قبيل الظهر"),
-                AdhkarIc.rise,
+                AdhkarIc.rise, id = "duha",
             ) { nav.go(Screen.Adhkar("duha")) })
         }
         if (fridayTime) {
-            add(Suggestion(t("الصلاة على النبي ﷺ"), t("يُكثَر منها ليلة الجمعة ويومها، من مغرب الخميس إلى مغرب الجمعة"), AdhkarIc.star) { nav.go(Screen.Adhkar("salawat")) })
-            add(Suggestion(t("سورة الكهف"), t("تُقرأ يوم الجمعة، من مغرب الخميس إلى مغرب الجمعة"), AdhkarIc.book) {
-                nav.go(Screen.Mushaf(kahfPage, "18:1"))
-            })
+            // Friday's sunnah, from Thursday's Maghrib: once marked done it stays off till next week
+            val fridayFrom = if (dow == DayOfWeek.FRIDAY) at(today.minusDays(1), maghribM) else at(today, maghribM)
+            if (!doneSince("salawat", fridayFrom))
+                add(Suggestion(t("الصلاة على النبي ﷺ"), t("يُكثَر منها ليلة الجمعة ويومها، من مغرب الخميس إلى مغرب الجمعة"), AdhkarIc.star, id = "salawat") { nav.go(Screen.Adhkar("salawat")) })
+            if (!doneSince("kahf", fridayFrom) && "kahf" !in tracked)
+                add(Suggestion(t("سورة الكهف"), t("تُقرأ يوم الجمعة، من مغرب الخميس إلى مغرب الجمعة"), AdhkarIc.book, id = "kahf") {
+                    nav.go(Screen.Mushaf(kahfPage, "18:1"))
+                })
         }
         // the hour of answer: the last hour of Friday before Maghrib
         val maghrib = times.getValue(Prayer.Maghrib)
-        if (dow == DayOfWeek.FRIDAY && minuteNow in (maghrib - 60) until maghrib) {
-            add(0, Suggestion(t("ساعة الإجابة"), t("آخر ساعة من يوم الجمعة، حتى أذان المغرب"), AdhkarIc.clock) {
+        if (dow == DayOfWeek.FRIDAY && minuteNow in (maghrib - 60) until maghrib && !doneSince("friday_hour", at(today, maghrib - 60))) {
+            add(0, Suggestion(t("ساعة الإجابة"), t("آخر ساعة من يوم الجمعة، حتى أذان المغرب"), AdhkarIc.clock, id = "friday_hour") {
                 nav.go(Screen.Adhkar("friday_hour"))
             })
         }
@@ -454,12 +464,13 @@ fun suggestionsNow(q: QuranData, prefs: AppPrefs, nav: Nav, today: java.time.Loc
         val hd = Hijri.hijrah(if (afterMaghrib) today.plusDays(1) else today)
         val hMonth = hd.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)
         val hDay = hd.get(java.time.temporal.ChronoField.DAY_OF_MONTH)
+        val occasionDone = { id: String -> doneSince(id, at(today, 0)) }
         when {
-            hMonth == 9 -> add(Suggestion(t("رمضان"), t("الصيام والقيام وليلة القدر"), AdhkarIc.moon) { nav.go(Screen.Adhkar("ramadan")) })
-            hMonth == 10 && hDay <= 3 -> add(Suggestion(t("عيد الفطر"), t("زكاة الفطر وسنن العيد وصيام ست من شوال"), AdhkarIc.star) { nav.go(Screen.Adhkar("eid_fitr")) })
-            hMonth == 12 && hDay == 9 -> add(Suggestion(t("يوم عرفة"), t("خير الدعاء دعاء يوم عرفة"), AdhkarIc.sun) { nav.go(Screen.Adhkar("arafa")) })
-            hMonth == 12 && hDay <= 13 -> add(Suggestion(t("العشر وعيد الأضحى"), t("أفضل أيام الدنيا، والأضحية وأيام التشريق"), AdhkarIc.sheep) { nav.go(Screen.Adhkar("dhul_hijja")) })
-            hMonth == 1 && hDay <= 10 -> add(Suggestion(t("عاشوراء وتاسوعاء"), t("صيام التاسع والعاشر من المحرم"), AdhkarIc.moon) { nav.go(Screen.Adhkar("ashura")) })
+            hMonth == 9 -> { if (!occasionDone("ramadan")) add(Suggestion(t("رمضان"), t("الصيام والقيام وليلة القدر"), AdhkarIc.moon, id = "ramadan") { nav.go(Screen.Adhkar("ramadan")) }) }
+            hMonth == 10 && hDay <= 3 -> { if (!occasionDone("eid_fitr")) add(Suggestion(t("عيد الفطر"), t("زكاة الفطر وسنن العيد وصيام ست من شوال"), AdhkarIc.star, id = "eid_fitr") { nav.go(Screen.Adhkar("eid_fitr")) }) }
+            hMonth == 12 && hDay == 9 -> { if (!occasionDone("arafa")) add(Suggestion(t("يوم عرفة"), t("خير الدعاء دعاء يوم عرفة"), AdhkarIc.sun, id = "arafa") { nav.go(Screen.Adhkar("arafa")) }) }
+            hMonth == 12 && hDay <= 13 -> { if (!occasionDone("dhul_hijja")) add(Suggestion(t("العشر وعيد الأضحى"), t("أفضل أيام الدنيا، والأضحية وأيام التشريق"), AdhkarIc.sheep, id = "dhul_hijja") { nav.go(Screen.Adhkar("dhul_hijja")) }) }
+            hMonth == 1 && hDay <= 10 -> { if (!occasionDone("ashura")) add(Suggestion(t("عاشوراء وتاسوعاء"), t("صيام التاسع والعاشر من المحرم"), AdhkarIc.moon, id = "ashura") { nav.go(Screen.Adhkar("ashura")) }) }
         }
     }
 

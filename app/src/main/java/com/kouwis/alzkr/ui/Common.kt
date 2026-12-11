@@ -192,3 +192,45 @@ fun SwipeToDelete(onDelete: () -> Unit, content: @Composable () -> Unit) {
 /** A text size that ignores the system text scale: for headers laid out to fit beside their buttons. */
 @Composable
 fun fixedSp(v: Float): androidx.compose.ui.unit.TextUnit = (v / androidx.compose.ui.platform.LocalDensity.current.fontScale).sp
+
+/**
+ * Swipe a card aside to mark it done (the suggestions): it slides away over a «تم» mark.
+ * Off when [enabled] is false (nothing to mark).
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun SwipeToDone(enabled: Boolean, modifier: Modifier = Modifier, onDone: () -> Unit, content: @Composable () -> Unit) {
+    val c = LocalColors.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    val state = androidx.compose.material3.rememberSwipeToDismissBoxState(
+        confirmValueChange = { v ->
+            if (v != androidx.compose.material3.SwipeToDismissBoxValue.Settled) {
+                view.haptic(Haptic.Confirm)
+                onDone(); true
+            } else false
+        },
+    )
+    val armed = state.targetValue != androidx.compose.material3.SwipeToDismissBoxValue.Settled
+    androidx.compose.runtime.LaunchedEffect(armed) { if (armed) view.haptic(Haptic.Tick) }
+    androidx.compose.material3.SwipeToDismissBox(
+        state = state,
+        modifier = modifier,
+        enableDismissFromStartToEnd = enabled,
+        enableDismissFromEndToStart = enabled,
+        backgroundContent = {
+            val toStart = state.dismissDirection == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(c.primary.copy(alpha = 0.16f))
+                    .padding(horizontal = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (toStart) androidx.compose.foundation.layout.Arrangement.Start else androidx.compose.foundation.layout.Arrangement.End,
+            ) {
+                Icon(Ic.check, t("تم"), tint = c.primary, modifier = Modifier.size(22.dp))
+                Text(t("  تم"), color = c.primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            }
+        },
+    ) { content() }
+}
