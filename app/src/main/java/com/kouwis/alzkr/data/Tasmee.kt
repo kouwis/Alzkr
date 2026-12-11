@@ -82,10 +82,40 @@ object Tasmee {
         return 1f - d[b.length].toFloat() / maxOf(a.length, b.length)
     }
 
-    private fun same(heard: String, word: String) = word.isNotEmpty() && similarity(heard, word) >= (if (word.length <= 3) 0.66f else 0.6f)
+    /**
+     * Whether a heard word is this word: two letters or fewer must match exactly; three letters
+     * must start alike and differ by one at most; longer words may differ a little more.
+     */
+    private fun sameOne(heard: String, word: String): Boolean {
+        if (word.isEmpty() || heard.isEmpty()) return false
+        if (heard == word) return true
+        if (word.length <= 2) return false
+        if (word.length == 3) return heard[0] == word[0] && similarity(heard, word) >= 0.66f
+        return similarity(heard, word) >= 0.6f
+    }
 
-    /** One word of the page to recite: its verse, its place in the verse, its bare letters, and how many words the verse has. */
-    class Word(val key: String, val wi: Int, val bare: String, val count: Int)
+    private fun same(heard: String, w: Word) = sameOne(heard, w.bare) || w.alts.any { sameOne(heard, it) }
+
+    /**
+     * One word of the page to recite: its verse, its place in the verse, its bare letters, how many
+     * words the verse has, and other ways it is said (the opening letters, spoken by their names).
+     */
+    class Word(val key: String, val wi: Int, val bare: String, val count: Int, val alts: List<String> = emptyList())
+
+    // the disjoined letters that open some surahs, said by the letters' names (الم: ألف لام ميم)
+    private val letterNames = mapOf(
+        'ا' to "الف", 'ل' to "لام", 'م' to "ميم", 'ر' to "را", 'ص' to "صاد", 'ك' to "كاف", 'ه' to "ها",
+        'ي' to "يا", 'ع' to "عين", 'ط' to "طا", 'س' to "سين", 'ح' to "حا", 'ق' to "قاف", 'ن' to "نون",
+    )
+    private val openingLetters = setOf(2, 3, 7, 10, 11, 12, 13, 14, 15, 19, 20, 26, 27, 28, 29, 30, 31, 32, 36, 38, 40, 41, 42, 43, 44, 45, 46, 50, 68)
+
+    /** The other ways a word is said: for the opening letters, their names (with and without «ا» spelled «الف»). */
+    fun altsOf(s: Int, a: Int, wi: Int, bare: String): List<String> {
+        val opening = s in openingLetters && wi == 0 && (a == 1 || (s == 42 && a == 2))
+        if (!opening) return emptyList()
+        val names = bare.map { letterNames[it] ?: it.toString() }
+        return listOf(names.joinToString(""), names.joinToString("").replace("الف", "ا"), names.joinToString("").replace("ميم", "مي"))
+    }
 
     /**
      * Lines up what was heard with the page's words, from [from] on (a few words may be skipped,
@@ -96,12 +126,13 @@ object Tasmee {
         var i = from
         var t = 0
         while (t < heard.size && i < words.size) {
-            val h = heard[t]
-            val joined = if (t + 1 < heard.size) h + heard[t + 1] else null
             var hit = -1; var used = 1
-            for (j in i until minOf(words.size, i + 4)) {
-                if (same(h, words[j].bare)) { hit = j; break }
-                if (joined != null && same(joined, words[j].bare)) { hit = j; used = 2; break }
+            search@ for (j in i until minOf(words.size, i + 4)) {
+                // the word as heard, or split by the service into two or three (ألف لام ميم)
+                for (n in 1..minOf(3, heard.size - t)) {
+                    val h = heard.subList(t, t + n).joinToString("")
+                    if (same(h, words[j])) { hit = j; used = n; break@search }
+                }
             }
             if (hit >= 0) { out += hit; i = hit + 1 }
             t += used
@@ -110,16 +141,16 @@ object Tasmee {
     }
 
     /** Where on the page the heard words begin: the best place for their first two words, or -1. */
-    fun anchor(heard: List<String>, words: List<Word>, prefer: Int): Int {
+    fun anchor(heard: List<String>, words: List<Word>, prefer: Int, done: (Int) -> Boolean): Int {
         if (heard.isEmpty()) return -1
-        // just where the reader stopped, or anywhere on the page they start from
-        if (prefer in words.indices && align(heard.take(2), words, prefer).firstOrNull()?.let { it - prefer < 4 } == true) return prefer
-        var best = -1
-        for (j in words.indices) {
-            if (!same(heard[0], words[j].bare)) continue
-            if (heard.size < 2 || (j + 1 < words.size && same(heard[1], words[j + 1].bare))) { best = j; break }
-            if (best < 0) best = j
-        }
-        return best
+        // just where the reader stopped
+        if (prefer in words.indices && align(heard.take(3), words, prefer).firstOrNull()?.let { it - prefer < 4 } == true) return prefer
+        // else where on the page the first words are heard: a place not yet recited, nearest to where
+        // the reader stopped (so «الرحيم» said again is the one still missing, not the basmala's)
+        val starts = words.indices.filter { j -> align(heard.take(3), words, j).firstOrNull() == j }
+        if (starts.isEmpty()) return -1
+        val open = starts.filter { !done(it) }.ifEmpty { starts }
+        val from = prefer.coerceIn(0, words.size - 1)
+        return open.minByOrNull { j -> if (j >= from) j - from else (from - j) + words.size }!!
     }
 }

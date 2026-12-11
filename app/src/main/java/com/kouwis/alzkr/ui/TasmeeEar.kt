@@ -28,18 +28,26 @@ class TasmeeEar(private val context: Context) {
     var problem by mutableStateOf<String?>(null)
         private set
 
-    var onHeard: (List<String>) -> Unit = {}
+    /** what is heard: the service's guesses, best first, each as its words */
+    var onHeard: (List<List<String>>) -> Unit = {}
     var onNewHearing: () -> Unit = {}
 
     private val main = Handler(Looper.getMainLooper())
     private var rec: SpeechRecognizer? = null
 
-    private val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+    // the phone's own Arabic model when it has one: it answers sooner than the network
+    private var offline = true
+    private var offlineMisses = 0
+    private var speechSeen = false
+    private var heardAny = false
+
+    private fun intent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, offline)
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA")
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ar-SA")
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
         putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L)
         putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L)
         putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 15000L)
@@ -75,7 +83,8 @@ class TasmeeEar(private val context: Context) {
         }
         val r = rec ?: run { problem = t("تعذّر تشغيل التعرّف على الكلام"); stop(); return }
         onNewHearing()
-        runCatching { r.startListening(intent) }.onFailure { again(600, fresh = true) }
+        speechSeen = false; heardAny = false
+        runCatching { r.startListening(intent()) }.onFailure { again(600, fresh = true) }
     }
 
     private fun again(ms: Long, fresh: Boolean = false) {
@@ -83,21 +92,23 @@ class TasmeeEar(private val context: Context) {
         if (listening) main.postDelayed({ hear(fresh) }, ms)
     }
 
-    private fun words(b: Bundle?): List<String>? =
-        b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-            ?.split(' ', '\n')?.filter { it.isNotBlank() }
+    private fun words(b: Bundle?): List<List<String>>? =
+        b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+            ?.map { it.split(' ', '\n').filter { w -> w.isNotBlank() } }
+            ?.filter { it.isNotEmpty() }?.takeIf { it.isNotEmpty() }
 
     private val listener = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) { problem = null }
-        override fun onBeginningOfSpeech() {}
+        override fun onBeginningOfSpeech() { speechSeen = true }
         override fun onRmsChanged(rmsdB: Float) { level = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f) }
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() { level = 0f }
-        override fun onPartialResults(partialResults: Bundle?) { words(partialResults)?.let(onHeard) }
+        override fun onPartialResults(partialResults: Bundle?) { words(partialResults)?.let { heardAny = true; onHeard(it) } }
         override fun onEvent(eventType: Int, params: Bundle?) {}
         override fun onResults(results: Bundle?) {
-            words(results)?.let(onHeard)
-            again(120)
+            words(results)?.let { heardAny = true; onHeard(it) }
+            if (heardAny) offlineMisses = 0
+            again(80)
         }
         override fun onError(error: Int) {
             level = 0f
@@ -108,7 +119,12 @@ class TasmeeEar(private val context: Context) {
                     again(2500)
                 }
                 SpeechRecognizer.ERROR_RECOGNIZER_BUSY, SpeechRecognizer.ERROR_CLIENT -> again(500, fresh = true)
-                else -> again(150) // nothing heard yet, or a pause: listen again
+                12, 13 -> { offline = false; again(80) } // no Arabic on the phone itself: the network then
+                else -> {
+                    // the phone's own model heard speech twice and made nothing of it: use the network
+                    if (offline && speechSeen && !heardAny && ++offlineMisses >= 2) offline = false
+                    again(80) // nothing heard yet, or a pause: listen again
+                }
             }
         }
     }

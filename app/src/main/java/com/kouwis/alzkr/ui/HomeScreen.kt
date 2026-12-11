@@ -369,6 +369,12 @@ private fun ContinueCard(
                 Text(t("التسميع"), color = fg, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             }
             Text(t("اقرأ من حفظك"), color = if (tasmeeOn) LightColors.muted else Color(0xFFD9D2C0), fontSize = 11.sp)
+            Text(
+                t("التسميع يتابع الكلمات، لا أحكام التجويد"),
+                color = if (tasmeeOn) LightColors.muted.copy(alpha = 0.8f) else Color(0xFFD9D2C0).copy(alpha = 0.75f),
+                fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 10.dp),
+            )
         }
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {

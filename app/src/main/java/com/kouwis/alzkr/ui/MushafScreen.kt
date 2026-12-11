@@ -250,28 +250,29 @@ fun MushafScreen(
     var pointer by remember(currentPage) { mutableIntStateOf(-1) }
     var hearingStart by remember { mutableIntStateOf(-1) }
     ear.onNewHearing = { hearingStart = -1 }
-    ear.onHeard = { heard ->
-        val tokens = heard.map { com.kouwis.alzkr.data.Tasmee.norm(it) }.filter { it.isNotEmpty() }
+    ear.onHeard = { guesses ->
         val words = tasmeeWords
-        if (tokens.isNotEmpty() && words.isNotEmpty()) {
-            if (hearingStart < 0) {
-                val done = { i: Int -> words[i].wi in com.kouwis.alzkr.data.Tasmee.words(words[i].key) }
-                val prefer = if (pointer >= 0) pointer else words.indices.firstOrNull { !done(it) } ?: 0
-                hearingStart = com.kouwis.alzkr.data.Tasmee.anchor(tokens, words, prefer)
+        val done = { k: Int -> words[k].wi in com.kouwis.alzkr.data.Tasmee.words(words[k].key) }
+        // of the service's guesses, the one that lines up with the most words of the page
+        var best: List<Int> = emptyList(); var bestStart = -1
+        if (words.isNotEmpty()) for (heard in guesses) {
+            val tokens = heard.map { com.kouwis.alzkr.data.Tasmee.norm(it) }.filter { it.isNotEmpty() }
+            if (tokens.isEmpty()) continue
+            val prefer = if (pointer >= 0) pointer else words.indices.firstOrNull { !done(it) } ?: 0
+            val start = if (hearingStart >= 0) hearingStart else com.kouwis.alzkr.data.Tasmee.anchor(tokens, words, prefer, done)
+            if (start < 0) continue
+            val hit = com.kouwis.alzkr.data.Tasmee.align(tokens, words, start)
+            if (hit.size > best.size) { best = hit; bestStart = start }
+        }
+        if (best.isNotEmpty()) {
+            if (hearingStart < 0) hearingStart = bestStart
+            // each word heard; a verse's number shows with its last word
+            val marks = best.flatMap { k ->
+                val w = words[k]
+                if (w.wi + 1 == w.count) listOf(w.key to w.wi, w.key to w.count) else listOf(w.key to w.wi)
             }
-            if (hearingStart >= 0) {
-                val hit = com.kouwis.alzkr.data.Tasmee.align(tokens, words, hearingStart)
-                if (hit.isNotEmpty()) {
-                    // each word heard; a verse's number fills in with its last word
-                    val marks = hit.flatMap { i ->
-                        val w = words[i]
-                        val last = words.lastOrNull { it.key == w.key }
-                        if (last === w && w.wi + 1 == w.count) listOf(w.key to w.wi, w.key to w.count) else listOf(w.key to w.wi)
-                    }
-                    com.kouwis.alzkr.data.Tasmee.mark(ctx, marks)
-                    pointer = hit.last() + 1
-                }
-            }
+            com.kouwis.alzkr.data.Tasmee.mark(ctx, marks)
+            pointer = best.last() + 1
         }
     }
     LaunchedEffect(Unit) { com.kouwis.alzkr.audio.QuranAudio.loadOptions(ctx) }
@@ -895,7 +896,10 @@ internal fun tasmeeWordsOf(q: QuranData, page: Int): List<com.kouwis.alzkr.data.
             val wi = nth.getOrPut(wd.key) { q.wordsBefore(page, wd.key, false) }
             nth[wd.key] = wi + 1
             val words = texts.getOrPut(wd.key) { q.simple(wd.surah, wd.ayah).split(' ').filter { it.isNotBlank() } }
-            if (wi < words.size) out += com.kouwis.alzkr.data.Tasmee.Word(wd.key, wi, com.kouwis.alzkr.data.Tasmee.norm(words[wi]), words.size)
+            if (wi < words.size) {
+                val bare = com.kouwis.alzkr.data.Tasmee.norm(words[wi])
+                out += com.kouwis.alzkr.data.Tasmee.Word(wd.key, wi, bare, words.size, com.kouwis.alzkr.data.Tasmee.altsOf(wd.surah, wd.ayah, wi, bare))
+            }
         }
     }
     return out

@@ -245,7 +245,8 @@ private fun PageCanvas(
                     nc.drawText(o.text, o.x, o.baseline, ornPaint)
                 }
                 if (tasmee) com.kouwis.alzkr.data.Tasmee.version.let { } // read here: redraw as words are recited
-                val faint = (255 * 0.16f).toInt()
+                // in «التسميع» a word is not shown at all until it is recited
+                val faint = 0
                 layout.words.forEach { wd ->
                     wordPaint.textScaleX = wd.scaleX
                     if (tasmee) wordPaint.alpha = if (wd.wi in com.kouwis.alzkr.data.Tasmee.words(wd.key)) 255 else faint
