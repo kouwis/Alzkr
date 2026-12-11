@@ -38,6 +38,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.setValue
 
 @Composable
 fun RoundIconButton(
@@ -158,19 +160,26 @@ fun RowScope.Spacer1() = androidx.compose.foundation.layout.Spacer(Modifier.weig
 fun SwipeToDelete(onDelete: () -> Unit, content: @Composable () -> Unit) {
     val c = LocalColors.current
     val view = androidx.compose.ui.platform.LocalView.current
+    // only a swipe carried most of the way across counts: a touch, a nudge or a quick flick does nothing
+    var widthPx by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val holder = androidx.compose.runtime.remember { arrayOfNulls<androidx.compose.material3.SwipeToDismissBoxState>(1) }
     val state = androidx.compose.material3.rememberSwipeToDismissBoxState(
         confirmValueChange = { v ->
-            if (v != androidx.compose.material3.SwipeToDismissBoxValue.Settled) {
+            val far = widthPx > 0f && kotlin.math.abs(runCatching { holder[0]?.requireOffset() ?: 0f }.getOrDefault(0f)) >= widthPx * 0.6f
+            if (v != androidx.compose.material3.SwipeToDismissBoxValue.Settled && far) {
                 view.haptic(Haptic.Delete)
                 onDelete(); true
             } else false
         },
+        positionalThreshold = { total -> total * 0.6f },
     )
+    holder[0] = state
     // a light tick the moment the swipe passes the "delete" point (and back)
     val armed = state.targetValue != androidx.compose.material3.SwipeToDismissBoxValue.Settled
     androidx.compose.runtime.LaunchedEffect(armed) { if (armed) view.haptic(Haptic.Tick) }
     androidx.compose.material3.SwipeToDismissBox(
         state = state,
+        modifier = Modifier.onSizeChanged { widthPx = it.width.toFloat() },
         backgroundContent = {
             val toStart = state.dismissDirection == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart
             Row(
@@ -202,19 +211,25 @@ fun fixedSp(v: Float): androidx.compose.ui.unit.TextUnit = (v / androidx.compose
 fun SwipeToDone(enabled: Boolean, modifier: Modifier = Modifier, onDone: () -> Unit, content: @Composable () -> Unit) {
     val c = LocalColors.current
     val view = androidx.compose.ui.platform.LocalView.current
+    // only a swipe carried most of the way across counts: a touch, a nudge or a quick flick does nothing
+    var widthPx by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val holder = androidx.compose.runtime.remember { arrayOfNulls<androidx.compose.material3.SwipeToDismissBoxState>(1) }
     val state = androidx.compose.material3.rememberSwipeToDismissBoxState(
         confirmValueChange = { v ->
-            if (v != androidx.compose.material3.SwipeToDismissBoxValue.Settled) {
+            val far = widthPx > 0f && kotlin.math.abs(runCatching { holder[0]?.requireOffset() ?: 0f }.getOrDefault(0f)) >= widthPx * 0.6f
+            if (v != androidx.compose.material3.SwipeToDismissBoxValue.Settled && far) {
                 view.haptic(Haptic.Confirm)
                 onDone(); true
             } else false
         },
+        positionalThreshold = { total -> total * 0.6f },
     )
+    holder[0] = state
     val armed = state.targetValue != androidx.compose.material3.SwipeToDismissBoxValue.Settled
     androidx.compose.runtime.LaunchedEffect(armed) { if (armed) view.haptic(Haptic.Tick) }
     androidx.compose.material3.SwipeToDismissBox(
         state = state,
-        modifier = modifier,
+        modifier = modifier.onSizeChanged { widthPx = it.width.toFloat() },
         enableDismissFromStartToEnd = enabled,
         enableDismissFromEndToStart = enabled,
         backgroundContent = {
