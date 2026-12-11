@@ -36,6 +36,7 @@ object I18n {
         ArabicText.load(context)
         MushafSize.load(context)
         Tasmee.load(context)
+        Khatma.load(context)
         if (l == lang && (l == Lang.AR || table.isNotEmpty())) return
         table = if (l == Lang.AR) emptyMap() else runCatching {
             val text = context.applicationContext.assets.open("i18n/${l.code}.json").bufferedReader(Charsets.UTF_8).use { it.readText() }

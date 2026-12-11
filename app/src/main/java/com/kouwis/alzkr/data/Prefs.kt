@@ -233,6 +233,14 @@ class Prefs(private val context: Context) {
      * places continues that place; anywhere else starts a new place (same surah or not). After
      * that, turning pages moves the current place along with the reader.
      */
+    /** a page read in «الخاتمة»: it counts toward today's ward, and nothing else moves */
+    suspend fun markWard(page: Int) = context.store.edit { p ->
+        val day = today()
+        val pages = if (p[K.wardDay] == day) p[K.wardPages].orEmpty() else emptySet()
+        p[K.wardDay] = day
+        p[K.wardPages] = pages + page.toString()
+    }
+
     suspend fun markRead(page: Int, verseKey: String, newSession: Boolean = false) = context.store.edit { p ->
         p[K.lastPage] = page
         p[K.lastVerse] = verseKey

@@ -119,6 +119,7 @@ fun MushafScreen(
     startPage: Int,
     startVerse: String?,
     highlightStart: Boolean = false,
+    khatma: Boolean = false,
 ) {
     // the ayah opened from favourites / bookmarks / search glows until the reader taps
     var focus by remember { mutableStateOf(if (highlightStart) startVerse else null) }
@@ -221,7 +222,13 @@ fun MushafScreen(
         val first = q.versesOnPage(currentPage, tj).firstOrNull()
         val key = selected?.takeIf { it in ayahsOnPage }
             ?: first?.let { "${it.first}:${it.second}" } ?: ""
-        store.markRead(currentPage, key, newSession = !readingStarted)
+        // in «الخاتمة» only the khatma moves; «متابعة» and the recent places stay as they were
+        if (khatma) {
+            store.markWard(currentPage)
+            if (com.kouwis.alzkr.data.Khatma.read(ctx, currentPage)) {
+                Toast.makeText(ctx, t("بارك الله لك، أتممت ختم القرآن"), Toast.LENGTH_LONG).show()
+            }
+        } else store.markRead(currentPage, key, newSession = !readingStarted)
         readingStarted = true
     }
 
@@ -366,6 +373,7 @@ fun MushafScreen(
                 onListen = { listen = (pageVerses(currentPage).firstOrNull() ?: "1:1") to ListenMode.Page; showBars() },
                 tasmee = tasmee,
                 onClearTasmee = { clearPage = true },
+                khatma = khatma,
             )
         }
 
@@ -667,6 +675,7 @@ private fun TopBar(
     onListen: () -> Unit = {},
     tasmee: Boolean = false,
     onClearTasmee: () -> Unit = {},
+    khatma: Boolean = false,
 ) {
     val c = LocalColors.current
     Column(Modifier.fillMaxWidth().shadow(6.dp).background(c.card)) {
@@ -683,7 +692,14 @@ private fun TopBar(
                 Icon(Ic.back, t("رجوع"), tint = c.text, modifier = Modifier.size(22.dp))
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(q.surahName(q.surahOfPage(page, tj)), color = c.text, fontSize = 18.sp, fontFamily = AppFonts.naskhBold, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(q.surahName(q.surahOfPage(page, tj)), color = c.text, fontSize = 18.sp, fontFamily = AppFonts.naskhBold, maxLines = 1)
+                    // reading in «الخاتمة», not the ordinary reading
+                    if (khatma) Text(
+                        t("الخاتمة"), color = KhatmaGold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        modifier = Modifier.padding(start = 8.dp).border(1.dp, KhatmaGold, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 1.dp),
+                    )
+                }
                 Text(
                     t("صفحة {0} · الجزء {1} · الحزب {2}", quranNum(page), quranNum(q.juzOfPage(page, tj)), quranNum(q.hizbOfPage(page, tj))),
                     color = c.muted, fontSize = 11.sp, maxLines = 1,
@@ -952,3 +968,6 @@ private fun ConfirmDialog(title: String, text: String, confirm: String, onConfir
         dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(t("إلغاء"), color = c.text) } },
     )
 }
+
+/** the khatma's mark: gold on the card and in the mushaf */
+internal val KhatmaGold = androidx.compose.ui.graphics.Color(0xFFD4B47A)

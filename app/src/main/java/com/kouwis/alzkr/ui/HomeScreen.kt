@@ -294,42 +294,60 @@ private fun ContinueCard(
                 Icon(Ic.forward, null, tint = LightColors.primary, modifier = Modifier.size(16.dp))
             }
         }
-        // the two other places read lately (one per surah)
-        val others = prefs.recent.drop(1).take(2)
-        if (others.isEmpty()) {
-            // until a second surah is read, keep the row so the card's layout doesn't jump
+        // the last other place read, and «الخاتمة» (a reading of its own, apart from «متابعة»)
+        val other = prefs.recent.drop(1).firstOrNull()
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (other != null) {
+                val (pg, vk) = other
+                val s = vk.substringBefore(':').toIntOrNull() ?: q.surahOfPage(pg)
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White.copy(alpha = 0.12f))
+                        .springClick(role = Role.Button, label = q.surahName(s), pressedScale = 0.96f, ripple = false) {
+                            nav.go(Screen.Mushaf(pg, vk.ifBlank { null }))
+                        }
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Ic.bookmark, null, tint = Color(0xFFD9D2C0), modifier = Modifier.size(15.dp))
+                    Text(q.surahName(s), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                    Text(t("ص {0}", num(pg)), color = Color(0xFFD9D2C0), fontSize = 12.sp, maxLines = 1)
+                }
+            } else {
+                // until a second place is read, keep the row so the card's layout doesn't jump
+                Row(
+                    Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp))
+                        .border(1.dp, c.primaryLine, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Ic.bookmark, null, tint = Color(0xFFD9D2C0), modifier = Modifier.size(15.dp))
+                    Text(t("آخر موضع"), color = Color(0xFFD9D2C0), fontSize = 13.sp, maxLines = 1)
+                }
+            }
+            val kp = com.kouwis.alzkr.data.Khatma.page
             Row(
-                Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, c.primaryLine, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp),
+                Modifier
+                    .weight(1f)
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, KhatmaGold, RoundedCornerShape(14.dp))
+                    .springClick(role = Role.Button, label = t("الخاتمة"), pressedScale = 0.96f, ripple = false) {
+                        nav.go(Screen.Mushaf(com.kouwis.alzkr.data.Khatma.openPage(context), khatma = true))
+                    }
+                    .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(Ic.bookmark, null, tint = Color(0xFFD9D2C0), modifier = Modifier.size(15.dp))
-                Text(t("ستظهر هنا آخر ثلاثة مواضع قرأت فيها"), color = Color(0xFFD9D2C0), fontSize = 13.sp, maxLines = 1)
-            }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                others.forEach { (pg, vk) ->
-                    val s = vk.substringBefore(':').toIntOrNull() ?: q.surahOfPage(pg)
-                    Row(
-                        Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White.copy(alpha = 0.12f))
-                            .springClick(role = Role.Button, label = q.surahName(s), pressedScale = 0.96f, ripple = false) {
-                                nav.go(Screen.Mushaf(pg, vk.ifBlank { null }))
-                            }
-                            .padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(Ic.bookmark, null, tint = Color(0xFFD9D2C0), modifier = Modifier.size(15.dp))
-                        Text(q.surahName(s), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
-                        Text(t("ص {0}", num(pg)), color = Color(0xFFD9D2C0), fontSize = 12.sp, maxLines = 1)
-                    }
+                Box(Modifier.size(14.dp).border(1.2.dp, KhatmaGold, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(6.dp).clip(RoundedCornerShape(3.dp)).background(KhatmaGold))
                 }
-                if (others.size == 1) Spacer(Modifier.weight(1f))
+                Text(t("الخاتمة"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                if (kp in 1..604) Text(t("ص {0}", num(kp)), color = KhatmaGold, fontSize = 12.sp, maxLines = 1)
             }
         }
         // today's ward, inside the card
@@ -368,11 +386,10 @@ private fun ContinueCard(
                 Spacer(Modifier.width(6.dp))
                 Text(t("التسميع"), color = fg, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             }
-            Text(t("اقرأ من حفظك"), color = if (tasmeeOn) LightColors.muted else Color(0xFFD9D2C0), fontSize = 11.sp)
             Text(
                 t("التسميع يتابع الكلمات، لا أحكام التجويد"),
                 color = if (tasmeeOn) LightColors.muted.copy(alpha = 0.8f) else Color(0xFFD9D2C0).copy(alpha = 0.75f),
-                fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                fontSize = 11.sp, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 10.dp),
             )
         }

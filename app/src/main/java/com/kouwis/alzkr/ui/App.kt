@@ -34,7 +34,7 @@ sealed interface Screen {
     data object Favorites : Screen
     data object Bookmarks : Screen
     /** Opens the mushaf at [page]; [verse] ("s:a") is highlighted / scrolled to when given. */
-    data class Mushaf(val page: Int, val verse: String? = null, val highlight: Boolean = false) : Screen
+    data class Mushaf(val page: Int, val verse: String? = null, val highlight: Boolean = false, val khatma: Boolean = false) : Screen
     /** The adhkar of one section (see assets/data/adhkar.json). */
     data class Adhkar(val id: String, val start: Int = 0) : Screen
     data object Tasbih : Screen
@@ -169,7 +169,7 @@ fun AlzkrApp(open: String? = null, onOpened: () -> Unit = {}) {
                     Screen.Favorites -> FavoritesScreen(q, state, prefs, nav)
                     Screen.Bookmarks -> BookmarksScreen(q, state, prefs, nav)
                     is Screen.Mushaf -> androidx.compose.runtime.CompositionLocalProvider(LocalColors provides mushafColors(LocalColors.current, state.mushafBg)) {
-                        MushafScreen(q, state, prefs, nav, screen.page, screen.verse, screen.highlight)
+                        MushafScreen(q, state, prefs, nav, screen.page, screen.verse, screen.highlight, screen.khatma)
                     }
                     Screen.Tasbih -> TasbihScreen(state, prefs, nav)
                     Screen.Mistakes -> MistakesScreen(q, state, prefs, nav)

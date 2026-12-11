@@ -194,6 +194,33 @@ fun MushafSettingsScreen(prefs: AppPrefs, store: Prefs, nav: Nav) = AdhkarTheme 
                 dismissButton = { androidx.compose.material3.TextButton(onClick = { ask = false }) { Text(t("إلغاء"), color = c.text) } },
             )
         }
+        item { Header(t("الخاتمة")) }
+        item {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            var ask by remember { mutableStateOf(false) }
+            Group {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).springClick(role = Role.Button, label = t("ابدأ خاتمة جديدة")) { ask = true }
+                        .padding(vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(t("ابدأ خاتمة جديدة"), color = c.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        val kp = com.kouwis.alzkr.data.Khatma.page
+                        Text(if (kp in 1..604) t("الخاتمة الآن عند صفحة {0}", num(kp)) else t("لم تبدأ الخاتمة بعد"), color = c.muted, fontSize = 12.sp)
+                    }
+                    Icon(Ic.refresh, null, tint = c.primary, modifier = Modifier.size(20.dp))
+                }
+            }
+            if (ask) androidx.compose.material3.AlertDialog(
+                onDismissRequest = { ask = false },
+                containerColor = c.card,
+                title = { Text(t("ابدأ خاتمة جديدة؟"), color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Bold) },
+                text = { Text(t("تعود الخاتمة إلى أولها، وتبدأ من الفاتحة عند فتحها."), color = c.muted, fontSize = 14.sp) },
+                confirmButton = { androidx.compose.material3.TextButton(onClick = { com.kouwis.alzkr.data.Khatma.restart(ctx); ask = false }) { Text(t("ابدأ"), color = c.primary, fontWeight = FontWeight.Bold) } },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { ask = false }) { Text(t("إلغاء"), color = c.text) } },
+            )
+        }
         item { Header(t("لون خلفية الصفحة")) }
         item {
             Group {
