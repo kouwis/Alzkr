@@ -368,6 +368,11 @@ fun MushafScreen(
             )
         }
 
+        if (tasmee) TasmeeBar(q, currentPage, ear, onStart = {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) ear.start()
+            else askMic.launch(android.Manifest.permission.RECORD_AUDIO)
+        })
+
         // the player comes and goes with the top bar (a tap on the page), so it never sits over the last lines;
         // touching it keeps it up
         var lastRec by remember { mutableStateOf(recitation) }
@@ -425,10 +430,6 @@ fun MushafScreen(
 
     if (showLegend) TajweedLegendDialog(onDismiss = { showLegend = false })
     if (pickReciter) ReciterPicker(onDismiss = { pickReciter = false })
-    if (tasmee) TasmeeBar(q, currentPage, ear, onStart = {
-        if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) ear.start()
-        else askMic.launch(android.Manifest.permission.RECORD_AUDIO)
-    })
     if (clearPage) {
         val keys = remember(currentPage) { q.versesOnPage(currentPage, false).map { "${it.first}:${it.second}" } }
         ConfirmDialog(
