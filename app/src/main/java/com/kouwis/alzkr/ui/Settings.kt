@@ -103,7 +103,7 @@ private fun SupportDialog(onOpen: () -> Unit, onDismiss: () -> Unit) {
 
 /**
  * The settings: one list in groups, each row opening its own page (filled in one by one).
- * The app is free, with nothing to buy and no ads; «ادعم التطبيق» is a voluntary gift to its maker.
+ * The app is free, with nothing to buy and no ads.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -143,7 +143,6 @@ fun SettingsScreen(prefs: AppPrefs, store: Prefs, nav: Nav) {
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text) }, t("انشر التطبيق")))
             },
             Setting(t("الاقتراحات والشكاوى"), Ic.mail, Color(0xFF1A9BD7)) { open("https://github.com/kouwis/Alzkr/issues") },
-            Setting(t("ادعم التطبيق"), Ic.gift, Color(0xFFD9A62E), t("دعم اختياري لصاحب التطبيق")) { support = true },
         ) + listOfNotNull(crash?.let { report ->
             Setting(t("إرسال تقرير العطل"), Ic.info, Color(0xFFE5484D), t("توقّف التطبيق مرة، فأرسل التقرير لنصلحه")) {
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, report) }, t("إرسال تقرير العطل")))

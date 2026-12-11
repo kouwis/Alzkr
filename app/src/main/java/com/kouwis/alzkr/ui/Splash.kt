@@ -47,7 +47,7 @@ private val Smooth = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 /**
  * The opening, as the app's icon is built: the mushaf opens, the mosque rises out of it, its two
- * minarets spring up, the crescent lights with a soft glow, then the name «الذِّكر». A tap skips it.
+ * minarets spring up, the crescent lights with a soft glow, A tap skips it.
  */
 @Composable
 fun Splash(onDone: () -> Unit) {
@@ -56,7 +56,6 @@ fun Splash(onDone: () -> Unit) {
     val minarets = remember { Animatable(0f) }
     val crescent = remember { Animatable(0f) }
     val glow = remember { Animatable(0f) }
-    val name = remember { Animatable(0f) }
     val leave = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         launch { open.animateTo(1f, tween(600, easing = Smooth)) }
@@ -67,9 +66,7 @@ fun Splash(onDone: () -> Unit) {
         delay(300)
         launch { crescent.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 300f)) }
         launch { glow.animateTo(1f, tween(900, easing = Smooth)) }
-        delay(250)
-        name.animateTo(1f, tween(600, easing = Smooth))
-        delay(650)
+        delay(1100)
         leave.animateTo(1f, tween(380, easing = Smooth))
         onDone()
     }
@@ -99,10 +96,6 @@ fun Splash(onDone: () -> Unit) {
                     mark(open.value, rise.value, minarets.value, crescent.value)
                 }
             }
-            Text(
-                "الذِّكر", color = Color.White, fontSize = 46.sp, fontFamily = AppFonts.naskhBold, lineHeight = 66.sp,
-                modifier = Modifier.alpha(name.value).graphicsLayer { translationY = (1f - name.value) * 16.dp.toPx() },
-            )
         }
     }
 }
