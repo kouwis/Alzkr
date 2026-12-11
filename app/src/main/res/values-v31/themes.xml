@@ -4,7 +4,8 @@
         <item name="android:windowBackground">@color/splash</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <!-- the phone's own opening screen, the same night blue as the app's opening animation -->
+        <!-- the phone's own opening screen, the logo's navy, as the app's opening animation -->
         <item name="android:windowSplashScreenBackground">@color/splash</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
     </style>
 </resources>
