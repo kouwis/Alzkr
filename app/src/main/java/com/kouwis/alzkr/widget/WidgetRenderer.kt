@@ -62,6 +62,7 @@ class Ink(val c: Canvas, val w: Float, val h: Float, val dp: Float, val k: Float
             if (this@Ink.s.bg == "clear" && !this@Ink.s.lightBg) setShadowLayer(px(4f), 0f, px(1f), 0x73000000)
         }
         if (lines == 1 && fit) while (p.measureText(s) > width && p.textSize > sp(sizeSp) * 0.55f) p.textSize *= 0.94f
+        if (lines == 1 && p.measureText(s) > width) WidgetRenderer.problem("cut: «$s»")
         val al = when (align) { Align.Start -> Layout.Alignment.ALIGN_NORMAL; Align.Center -> Layout.Alignment.ALIGN_CENTER; Align.End -> Layout.Alignment.ALIGN_OPPOSITE }
         val layout = StaticLayout.Builder.obtain(s, 0, s.length, p, width.toInt().coerceAtLeast(1))
             .setAlignment(al)
@@ -69,6 +70,8 @@ class Ink(val c: Canvas, val w: Float, val h: Float, val dp: Float, val k: Float
             .setMaxLines(lines).setEllipsize(TextUtils.TruncateAt.END)
             .setIncludePad(false).setLineSpacing(0f, if (lines > 1) 1.12f else 1f)
             .build()
+        if (layout.getEllipsisCount(layout.lineCount - 1) > 0) WidgetRenderer.problem("ellipsis: «$s»")
+        if (top < -1f || top + layout.height > h + 1f || left < -1f || left + width > w + 1f) WidgetRenderer.problem("outside: «$s»")
         c.save(); c.translate(left, top); layout.draw(c); c.restore()
         return layout.height.toFloat()
     }
@@ -105,6 +108,10 @@ class Ink(val c: Canvas, val w: Float, val h: Float, val dp: Float, val k: Float
 }
 
 object WidgetRenderer {
+    /** words that did not fit while drawing (gathered only by the picture check in CI) */
+    @Volatile var problems: MutableList<String>? = null
+    fun problem(s: String) { problems?.add(s) }
+
     /** The kind's usual size in dp, for previews (a typical phone's home-screen cell). */
     fun defaultSize(kind: WidgetKind): Pair<Float, Float> = (kind.w * 86f - 10f) to (kind.h * 92f - 14f)
 
