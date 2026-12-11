@@ -193,7 +193,7 @@ object WidgetRenderer {
         val st = Stack(i, xAt(pad, colW), colW)
         textLine(st, 0f, d.place, 12f, soft, bold = false)
         textLine(st, 2f, d.headline, 25f, ink)
-        textLine(st, 2f, dg(d.remaining), 27f, accent)
+        textLine(st, 4f, dg(d.remaining), 17f, accent)
         st.drawCentered(pad * 0.7f, h - pad * 0.7f)
         // all the times on the other side
         val lx = xAt(pad + colW + px(14f), colW)
@@ -214,7 +214,7 @@ object WidgetRenderer {
         val st = Stack(i, pad, w - pad * 2)
         textLine(st, 0f, d.place, 11.5f, soft, bold = false, align = Align.Center)
         textLine(st, 2f, d.headline, 24f, ink, align = Align.Center)
-        textLine(st, 2f, dg(d.remaining), 21f, accent, align = Align.Center)
+        textLine(st, 4f, dg(d.remaining), 15f, accent, align = Align.Center)
         st.drawCentered(pad * 0.6f, h - pad * 0.6f)
     }
 
@@ -317,7 +317,7 @@ object WidgetRenderer {
     private fun banner(i: Ink, d: WidgetSnapshot) = with(i) {
         val pad = px(16f)
         val inner = w - pad * 2
-        val big = 22f
+        val big = 19f
         val block = (if (d.sub.isNotBlank()) lineH(12f) + px(2f) else 0f) + lineH(big)
         var y = (h - block) / 2f
         if (d.sub.isNotBlank()) { text(dg(d.sub), pad, y, inner, 12f, soft, bold = false); y += lineH(12f) + px(2f) }
@@ -465,7 +465,7 @@ object WidgetRenderer {
         blocks.forEach { b ->
             when (b) {
                 "next" -> {
-                    pair(d.headline, dg(d.remaining), pad, y, inner, 21f, 17f)
+                    pair(d.headline, dg(d.remaining), pad, y, inner, 20f, 14f)
                 }
                 "times" -> columns(d, pad, inner, y + px(4f), 12.5f, 17f)
                 "date" -> {
@@ -498,7 +498,7 @@ object WidgetRenderer {
     )
 
     private fun lockNext(i: Ink, d: WidgetSnapshot) = centred(
-        i, Triple(d.headline, 21f, i.ink), Triple(i.dg(d.remaining), 16f, i.accent),
+        i, Triple(d.headline, 21f, i.ink), Triple(i.dg(d.remaining), 13f, i.accent),
     )
 
     private fun lockBar(i: Ink, d: WidgetSnapshot) = with(i) {
@@ -511,7 +511,7 @@ object WidgetRenderer {
         val fw = inner * d.progress.coerceIn(0.03f, 1f)
         round(xAt(pad, fw), y, fw, px(6f), px(3f), ink)
         y += px(6f) + px(8f)
-        text(dg(d.remaining), pad, y, inner, 16f, ink, align = Align.Center)
+        text(dg(d.remaining), pad, y, inner, 13f, ink, align = Align.Center)
     }
 
     private fun lockTimes(i: Ink, d: WidgetSnapshot) = with(i) {
