@@ -21,6 +21,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import com.kouwis.alzkr.data.PageLine
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -149,9 +151,11 @@ fun MushafScreen(
     var barsVisible by remember { mutableStateOf(false) }
     var barsTick by remember { mutableIntStateOf(0) }
     var dialog by remember { mutableStateOf<Pair<String, String>?>(null) }
-    val verseMode = prefs.verseMode
+    // «التسميع»: the plain pages only, nothing beside them
+    val tasmee = com.kouwis.alzkr.data.Tasmee.on
+    val verseMode = prefs.verseMode && !tasmee
     // the tajweed mushaf is the 1421 print: its page breaks differ a little from the normal one
-    val tj = q.tajweedReady(prefs.tajweedOn) && !verseMode
+    val tj = q.tajweedReady(prefs.tajweedOn) && !verseMode && !tasmee
     var currentPage by remember {
         // opened at a verse: its page in the print being read
         mutableIntStateOf((parseKey(startVerse)?.let { (s, a) -> q.pageOf(s, a, tj) } ?: startPage).coerceIn(1, 604))
@@ -232,6 +236,44 @@ fun MushafScreen(
     var pickReciter by remember { mutableStateOf(false) }
     // «الاستماع»: nothing plays before the reader says what (the verse to start from, and the choice shown first)
     var listen by remember { mutableStateOf<Pair<String, ListenMode>?>(null) }
+    var clearPage by remember { mutableStateOf(false) }
+    // «التسميع»: the ear, and the page's words it lines what it hears up with
+    val ear = remember { TasmeeEar(ctx.applicationContext) }
+    val askMic = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) ear.start() else Toast.makeText(ctx, t("اسمح للتطبيق باستخدام الميكروفون"), Toast.LENGTH_LONG).show()
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { ear.stop() } }
+    LaunchedEffect(tasmee) {
+        if (tasmee) { if (recitation != null) com.kouwis.alzkr.audio.QuranAudio.stop(ctx) } else ear.stop()
+    }
+    val tasmeeWords = remember(currentPage) { tasmeeWordsOf(q, currentPage) }
+    var pointer by remember(currentPage) { mutableIntStateOf(-1) }
+    var hearingStart by remember { mutableIntStateOf(-1) }
+    ear.onNewHearing = { hearingStart = -1 }
+    ear.onHeard = { heard ->
+        val tokens = heard.map { com.kouwis.alzkr.data.Tasmee.norm(it) }.filter { it.isNotEmpty() }
+        val words = tasmeeWords
+        if (tokens.isNotEmpty() && words.isNotEmpty()) {
+            if (hearingStart < 0) {
+                val done = { i: Int -> words[i].wi in com.kouwis.alzkr.data.Tasmee.words(words[i].key) }
+                val prefer = if (pointer >= 0) pointer else words.indices.firstOrNull { !done(it) } ?: 0
+                hearingStart = com.kouwis.alzkr.data.Tasmee.anchor(tokens, words, prefer)
+            }
+            if (hearingStart >= 0) {
+                val hit = com.kouwis.alzkr.data.Tasmee.align(tokens, words, hearingStart)
+                if (hit.isNotEmpty()) {
+                    // each word heard; a verse's number fills in with its last word
+                    val marks = hit.flatMap { i ->
+                        val w = words[i]
+                        val last = words.lastOrNull { it.key == w.key }
+                        if (last === w && w.wi + 1 == w.count) listOf(w.key to w.wi, w.key to w.count) else listOf(w.key to w.wi)
+                    }
+                    com.kouwis.alzkr.data.Tasmee.mark(ctx, marks)
+                    pointer = hit.last() + 1
+                }
+            }
+        }
+    }
     LaunchedEffect(Unit) { com.kouwis.alzkr.audio.QuranAudio.loadOptions(ctx) }
     val playing = recitation != null
     LaunchedEffect(playing) { if (playing) showBars() }
@@ -271,7 +313,7 @@ fun MushafScreen(
                 onTap = onTap,
             )
             AnimatedVisibility(
-                visible = prefs.tafsirOn,
+                visible = prefs.tafsirOn && !tasmee,
                 enter = slideInVertically(tween(450)) { it } + fadeIn(tween(450)),
                 exit = slideOutVertically(tween(350)) { it } + fadeOut(tween(350)),
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -321,6 +363,8 @@ fun MushafScreen(
                 tajweedOn = prefs.tajweedOn && !verseMode,
                 onSearch = { nav.go(Screen.Search) },
                 onListen = { listen = (pageVerses(currentPage).firstOrNull() ?: "1:1") to ListenMode.Page; showBars() },
+                tasmee = tasmee,
+                onClearTasmee = { clearPage = true },
             )
         }
 
@@ -329,7 +373,7 @@ fun MushafScreen(
         var lastRec by remember { mutableStateOf(recitation) }
         recitation?.let { lastRec = it }
         AnimatedVisibility(
-            visible = recitation != null && barsVisible,
+            visible = recitation != null && barsVisible && !tasmee,
             enter = slideInVertically(tween(300)) { it } + fadeIn(tween(300)),
             exit = slideOutVertically(tween(250)) { it } + fadeOut(tween(250)),
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -381,6 +425,20 @@ fun MushafScreen(
 
     if (showLegend) TajweedLegendDialog(onDismiss = { showLegend = false })
     if (pickReciter) ReciterPicker(onDismiss = { pickReciter = false })
+    if (tasmee) TasmeeBar(q, currentPage, ear, onStart = {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) ear.start()
+        else askMic.launch(android.Manifest.permission.RECORD_AUDIO)
+    })
+    if (clearPage) {
+        val keys = remember(currentPage) { q.versesOnPage(currentPage, false).map { "${it.first}:${it.second}" } }
+        ConfirmDialog(
+            title = t("مسح تسميع هذه الصفحة؟"),
+            text = t("تعود كلمات الصفحة {0} باهتة لتسمّعها من جديد.", quranNum(currentPage)),
+            confirm = t("مسح"),
+            onConfirm = { com.kouwis.alzkr.data.Tasmee.clearVerses(ctx, keys); clearPage = false },
+            onDismiss = { clearPage = false },
+        )
+    }
     listen?.let { (key, mode) ->
         ListenSheet(q, pageVerses(currentPage), key, mode, onReciter = { pickReciter = true }, onDismiss = { listen = null })
     }
@@ -605,6 +663,8 @@ private fun TopBar(
     tajweedOn: Boolean = false,
     onSearch: () -> Unit = {},
     onListen: () -> Unit = {},
+    tasmee: Boolean = false,
+    onClearTasmee: () -> Unit = {},
 ) {
     val c = LocalColors.current
     Column(Modifier.fillMaxWidth().shadow(6.dp).background(c.card)) {
@@ -627,7 +687,9 @@ private fun TopBar(
                     color = c.muted, fontSize = 11.sp, maxLines = 1,
                 )
             }
-            RoundIconButton(Ic.headphones, t("استماع"), onListen, tint = c.primary, size = 40.dp)
+            // in «التسميع» there is no listening: its place clears what was recited on this page
+            if (tasmee) RoundIconButton(Ic.trash, t("مسح تسميع الصفحة"), onClearTasmee, tint = c.heart, size = 40.dp)
+            else RoundIconButton(Ic.headphones, t("استماع"), onListen, tint = c.primary, size = 40.dp)
             RoundIconButton(Ic.search, t("بحث"), onSearch, size = 40.dp)
             RoundIconButton(
                 if (pageBookmarked) Ic.bookmarkFilled else Ic.bookmark,
@@ -635,7 +697,7 @@ private fun TopBar(
                 onBookmarkPage, tint = if (pageBookmarked) c.gold else c.text, size = 40.dp, haptic = Haptic.Confirm,
             )
             if (tajweedOn) RoundIconButton(Ic.palette, t("دليل ألوان التجويد"), onTajweed, tint = c.primary, size = 40.dp)
-            RoundIconButton(if (verseMode) Ic.page else Ic.lines, if (verseMode) t("وضع الصفحات") else t("وضع الآيات"), onToggleMode, size = 40.dp)
+            if (!tasmee) RoundIconButton(if (verseMode) Ic.page else Ic.lines, if (verseMode) t("وضع الصفحات") else t("وضع الآيات"), onToggleMode, size = 40.dp)
         }
     }
 }
@@ -819,4 +881,69 @@ private fun Labeled(label: String, accent: Color, body: String, rtl: Boolean) {
             }
         }
     }
+}
+
+/** The words of a page to recite, in reading order (not the verse numbers). */
+internal fun tasmeeWordsOf(q: QuranData, page: Int): List<com.kouwis.alzkr.data.Tasmee.Word> {
+    val out = ArrayList<com.kouwis.alzkr.data.Tasmee.Word>()
+    val nth = HashMap<String, Int>()
+    val texts = HashMap<String, List<String>>()
+    q.pages.getOrNull(page - 1)?.forEach { line ->
+        if (line !is PageLine.Text) return@forEach
+        line.words.forEach { wd ->
+            val wi = nth.getOrPut(wd.key) { q.wordsBefore(page, wd.key, false) }
+            nth[wd.key] = wi + 1
+            val words = texts.getOrPut(wd.key) { q.simple(wd.surah, wd.ayah).split(' ').filter { it.isNotBlank() } }
+            if (wi < words.size) out += com.kouwis.alzkr.data.Tasmee.Word(wd.key, wi, com.kouwis.alzkr.data.Tasmee.norm(words[wi]), words.size)
+        }
+    }
+    return out
+}
+
+/** «التسميع» at the foot of the page: the microphone, how much of the page is recited, start and stop. */
+@Composable
+private fun BoxScope.TasmeeBar(q: QuranData, page: Int, ear: TasmeeEar, onStart: () -> Unit) {
+    val c = LocalColors.current
+    @Suppress("UNUSED_VARIABLE") val v = com.kouwis.alzkr.data.Tasmee.version
+    val words = remember(page) { tasmeeWordsOf(q, page) }
+    val pct = if (words.isEmpty()) 0 else words.count { it.wi in com.kouwis.alzkr.data.Tasmee.words(it.key) } * 100 / words.size
+    val pulse by androidx.compose.animation.core.animateFloatAsState(if (ear.listening) 1f + ear.level * 0.35f else 1f, label = "mic")
+    Row(
+        Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 18.dp)
+            .fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color(0xFF1C2541))
+            .border(1.dp, Color(0xFF34405C), RoundedCornerShape(28.dp)).padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(38.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }.clip(CircleShape).background(Color(0xFFD4B47A)), contentAlignment = Alignment.Center) {
+            Icon(Ic.mic, null, tint = Color(0xFF1A1508), modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+            Text(
+                ear.problem ?: if (ear.listening) t("أسمعك… اقرأ من حفظك") else t("اقرأ من حفظك"),
+                color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 18.sp,
+            )
+            Text(t("صفحة {0} · سمّعت {1}٪", quranNum(page), quranNum(pct)), color = Color(0xFFB9C2D6), fontSize = 11.sp)
+        }
+        Text(
+            if (ear.listening) t("إيقاف") else t("ابدأ"),
+            color = if (ear.listening) Color.White else Color(0xFF1A1508), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clip(RoundedCornerShape(16.dp))
+                .then(if (ear.listening) Modifier.border(1.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(16.dp)) else Modifier.background(Color(0xFFD4B47A)))
+                .springClick(role = Role.Button, label = if (ear.listening) t("إيقاف") else t("ابدأ")) { if (ear.listening) ear.stop() else onStart() }
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val c = LocalColors.current
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = c.card,
+        title = { Text(title, color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Bold) },
+        text = { Text(text, color = c.muted, fontSize = 14.sp) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onConfirm) { Text(confirm, color = c.heart, fontWeight = FontWeight.Bold) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(t("إلغاء"), color = c.text) } },
+    )
 }

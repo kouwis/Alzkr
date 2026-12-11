@@ -109,6 +109,10 @@ private fun PageCanvas(
     onBack: (() -> Unit)? = null,
     reflow: Boolean = true,
 ) {
+    // «التسميع»: the page as printed, nothing beside it, its words faint till recited
+    val tasmee = com.kouwis.alzkr.data.Tasmee.on
+    @Suppress("NAME_SHADOWING") val meanings = meanings && !tasmee
+    @Suppress("NAME_SHADOWING") val reflow = reflow && !tasmee
     val c = LocalColors.current
     val haptics = LocalHapticFeedback.current
     val longPress by rememberUpdatedState(onLongPressVerse)
@@ -240,10 +244,14 @@ private fun PageCanvas(
                     ornPaint.style = Paint.Style.FILL
                     nc.drawText(o.text, o.x, o.baseline, ornPaint)
                 }
+                if (tasmee) com.kouwis.alzkr.data.Tasmee.version.let { } // read here: redraw as words are recited
+                val faint = (255 * 0.16f).toInt()
                 layout.words.forEach { wd ->
                     wordPaint.textScaleX = wd.scaleX
+                    if (tasmee) wordPaint.alpha = if (wd.wi in com.kouwis.alzkr.data.Tasmee.words(wd.key)) 255 else faint
                     nc.drawText(wd.text, wd.x, wd.baseline, wordPaint)
                 }
+                wordPaint.alpha = 255
             }
         }
         if (layout.meaningsTop >= 0f) {

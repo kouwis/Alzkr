@@ -35,6 +35,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -153,7 +154,6 @@ fun MushafSettingsScreen(prefs: AppPrefs, store: Prefs, nav: Nav) = AdhkarTheme 
                     Icon(Ic.refresh, null, tint = c.goldText, modifier = Modifier.size(20.dp))
                 }
                 Line()
-                ToggleRow(t("إظهار الختمة"), t("نسبة ما قرأت من المصحف ومتى تختمه بوردك"), prefs.showKhatma) { on -> scope.launch { store.setShowKhatma(on) } }
             }
         }
         item { Header(t("حجم خط المصحف")) }
@@ -167,6 +167,32 @@ fun MushafSettingsScreen(prefs: AppPrefs, store: Prefs, nav: Nav) = AdhkarTheme 
                     color = c.muted, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(bottom = 12.dp),
                 )
             }
+        }
+        item { Header(t("التسميع")) }
+        item {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            var ask by remember { mutableStateOf(false) }
+            Group {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).springClick(role = Role.Button, label = t("حذف جميع التسميع")) { ask = true }
+                        .padding(vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(t("حذف جميع التسميع"), color = c.heart, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(t("يمسح كل ما سمّعته لتبدأ من جديد"), color = c.muted, fontSize = 12.sp)
+                    }
+                    Icon(Ic.trash, null, tint = c.heart, modifier = Modifier.size(20.dp))
+                }
+            }
+            if (ask) androidx.compose.material3.AlertDialog(
+                onDismissRequest = { ask = false },
+                containerColor = c.card,
+                title = { Text(t("حذف جميع التسميع؟"), color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Bold) },
+                text = { Text(t("تعود كل الصفحات باهتة لتسمّعها من الأول."), color = c.muted, fontSize = 14.sp) },
+                confirmButton = { androidx.compose.material3.TextButton(onClick = { com.kouwis.alzkr.data.Tasmee.clearAll(ctx); ask = false }) { Text(t("حذف"), color = c.heart, fontWeight = FontWeight.Bold) } },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { ask = false }) { Text(t("إلغاء"), color = c.text) } },
+            )
         }
         item { Header(t("لون خلفية الصفحة")) }
         item {

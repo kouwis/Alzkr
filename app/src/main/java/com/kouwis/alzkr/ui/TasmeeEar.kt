@@ -1,0 +1,115 @@
+package com.kouwis.alzkr.ui
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.kouwis.alzkr.data.t
+
+/**
+ * The ear of «التسميع»: the phone's own speech service, in Arabic, listening without pause
+ * (each pause in the reading ends a hearing and the next one starts at once). What it hears,
+ * as it hears it, goes to [onHeard]; [onNewHearing] marks where a new hearing starts.
+ */
+class TasmeeEar(private val context: Context) {
+    var listening by mutableStateOf(false)
+        private set
+    /** how loud the reader is now, 0..1, for the microphone's pulse */
+    var level by mutableFloatStateOf(0f)
+        private set
+    var problem by mutableStateOf<String?>(null)
+        private set
+
+    var onHeard: (List<String>) -> Unit = {}
+    var onNewHearing: () -> Unit = {}
+
+    private val main = Handler(Looper.getMainLooper())
+    private var rec: SpeechRecognizer? = null
+
+    private val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA")
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ar-SA")
+        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L)
+        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L)
+        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 15000L)
+        putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+    }
+
+    fun available() = SpeechRecognizer.isRecognitionAvailable(context)
+
+    fun start() {
+        if (!available()) {
+            problem = t("لا توجد خدمة للتعرّف على الكلام على هذا الجهاز")
+            return
+        }
+        problem = null
+        listening = true
+        hear()
+    }
+
+    fun stop() {
+        listening = false
+        level = 0f
+        main.removeCallbacksAndMessages(null)
+        runCatching { rec?.cancel() }
+        runCatching { rec?.destroy() }
+        rec = null
+    }
+
+    private fun hear(fresh: Boolean = false) {
+        if (!listening) return
+        if (fresh || rec == null) {
+            runCatching { rec?.destroy() }
+            rec = runCatching { SpeechRecognizer.createSpeechRecognizer(context).apply { setRecognitionListener(listener) } }.getOrNull()
+        }
+        val r = rec ?: run { problem = t("تعذّر تشغيل التعرّف على الكلام"); stop(); return }
+        onNewHearing()
+        runCatching { r.startListening(intent) }.onFailure { again(600, fresh = true) }
+    }
+
+    private fun again(ms: Long, fresh: Boolean = false) {
+        main.removeCallbacksAndMessages(null)
+        if (listening) main.postDelayed({ hear(fresh) }, ms)
+    }
+
+    private fun words(b: Bundle?): List<String>? =
+        b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+            ?.split(' ', '\n')?.filter { it.isNotBlank() }
+
+    private val listener = object : RecognitionListener {
+        override fun onReadyForSpeech(params: Bundle?) { problem = null }
+        override fun onBeginningOfSpeech() {}
+        override fun onRmsChanged(rmsdB: Float) { level = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f) }
+        override fun onBufferReceived(buffer: ByteArray?) {}
+        override fun onEndOfSpeech() { level = 0f }
+        override fun onPartialResults(partialResults: Bundle?) { words(partialResults)?.let(onHeard) }
+        override fun onEvent(eventType: Int, params: Bundle?) {}
+        override fun onResults(results: Bundle?) {
+            words(results)?.let(onHeard)
+            again(120)
+        }
+        override fun onError(error: Int) {
+            level = 0f
+            when (error) {
+                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> { problem = t("اسمح للتطبيق باستخدام الميكروفون"); stop() }
+                SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_SERVER -> {
+                    problem = t("التسميع يحتاج اتصالًا بالإنترنت، أو تنزيل العربية للتعرّف على الكلام دون اتصال")
+                    again(2500)
+                }
+                SpeechRecognizer.ERROR_RECOGNIZER_BUSY, SpeechRecognizer.ERROR_CLIENT -> again(500, fresh = true)
+                else -> again(150) // nothing heard yet, or a pause: listen again
+            }
+        }
+    }
+}

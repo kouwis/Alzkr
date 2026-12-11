@@ -350,22 +350,25 @@ private fun ContinueCard(
                 Box(Modifier.fillMaxWidth(frac).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFE2C48F)))
             }
         }
-        // the khatma: how far the reading place is through the mushaf, and when the ward would finish it (if chosen)
-        if (prefs.showKhatma) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val left = 604 - page
-            val pct = (page * 100) / 604
-            val days = if (prefs.wardTarget > 0) (left + prefs.wardTarget - 1) / prefs.wardTarget else 0
+        // «التسميع»: reciting from memory; while it is on, nothing else is shown beside the page
+        val tasmeeOn = com.kouwis.alzkr.data.Tasmee.on
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                .background(if (tasmeeOn) Color.White else Color.Transparent)
+                .border(1.dp, if (tasmeeOn) Color.White else Color.White.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                .springClick(role = Role.Switch, haptic = Haptic.Toggle, pressedScale = 0.97f, ripple = false, label = t("التسميع")) {
+                    com.kouwis.alzkr.data.Tasmee.setOn(context, !tasmeeOn)
+                }
+                .padding(vertical = 9.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val fg = if (tasmeeOn) LightColors.primary else Color.White
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t("الختمة · {0}٪", num(pct)), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text(
-                    if (left <= 0) t("ختمت المصحف ✓") else t("بوردك تختم بعد {0} يومًا", num(days)),
-                    color = Color(0xFFE9E4D6), fontSize = 12.sp,
-                )
+                Icon(if (tasmeeOn) Ic.check else Ic.mic, null, tint = fg, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(t("التسميع"), color = fg, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             }
-            val kfrac by androidx.compose.animation.core.animateFloatAsState(page / 604f, label = "khatma")
-            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.primaryLine)) {
-                Box(Modifier.fillMaxWidth(kfrac).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.85f)))
-            }
+            Text(t("اقرأ من حفظك"), color = if (tasmeeOn) LightColors.muted else Color(0xFFD9D2C0), fontSize = 11.sp)
         }
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -388,13 +391,15 @@ private fun ContinueCard(
                 Text(t(" دليل الألوان"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-            ToggleChip(t("التفسير"), Ic.book, tafsirL, { tafsirL = !tafsirL; onTafsir() }, Modifier.weight(1f))
+        // with «التسميع» on these wait, faded, until it is off
+        val chipsAlpha by androidx.compose.animation.core.animateFloatAsState(if (com.kouwis.alzkr.data.Tasmee.on) 0.35f else 1f, label = "chips")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp).graphicsLayer { alpha = chipsAlpha }) {
+            ToggleChip(t("التفسير"), Ic.book, tafsirL, { if (!com.kouwis.alzkr.data.Tasmee.on) { tafsirL = !tafsirL; onTafsir() } }, Modifier.weight(1f))
             // «المعاني»: the meanings of the page's uncommon words under its text
             ToggleChip(t("المعاني"), Ic.lines, com.kouwis.alzkr.data.MushafSize.meanings, {
-                com.kouwis.alzkr.data.MushafSize.showMeanings(context, !com.kouwis.alzkr.data.MushafSize.meanings)
+                if (!com.kouwis.alzkr.data.Tasmee.on) com.kouwis.alzkr.data.MushafSize.showMeanings(context, !com.kouwis.alzkr.data.MushafSize.meanings)
             }, Modifier.weight(1f))
-            ToggleChip(t("المجوّد"), Ic.tajweed, tajweedL, { tajweedL = !tajweedL; onTajweed() }, Modifier.weight(1f))
+            ToggleChip(t("المجوّد"), Ic.tajweed, tajweedL, { if (!com.kouwis.alzkr.data.Tasmee.on) { tajweedL = !tajweedL; onTajweed() } }, Modifier.weight(1f))
         }
     }
 }
