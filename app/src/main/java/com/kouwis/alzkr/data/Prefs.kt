@@ -250,10 +250,7 @@ class Prefs(private val context: Context) {
         else old.drop(1).filter { it.first != page } // still reading: the newest place moves on
         val list = (listOf(page to verseKey) + rest).take(3)
         p[K.recent] = list.joinToString(";") { "${it.first}|${it.second}" }
-        val day = today()
-        val pages = if (p[K.wardDay] == day) p[K.wardPages].orEmpty() else emptySet()
-        p[K.wardDay] = day
-        p[K.wardPages] = pages + page.toString()
+        // today's ward counts only pages read in «الخاتمة» (markWard), not reading elsewhere
     }
 
     /**

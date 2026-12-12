@@ -30,6 +30,9 @@ class TasmeeEar(private val context: Context) {
 
     /** what is heard: the service's guesses, best first, each as its words */
     var onHeard: (List<List<String>>) -> Unit = {}
+    /** whether what [onHeard] last got is the hearing's final word (a partial one may still change its last word) */
+    var final = false
+        private set
     var onNewHearing: () -> Unit = {}
 
     private val main = Handler(Looper.getMainLooper())
@@ -103,10 +106,10 @@ class TasmeeEar(private val context: Context) {
         override fun onRmsChanged(rmsdB: Float) { level = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f) }
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() { level = 0f }
-        override fun onPartialResults(partialResults: Bundle?) { words(partialResults)?.let { heardAny = true; onHeard(it) } }
+        override fun onPartialResults(partialResults: Bundle?) { words(partialResults)?.let { heardAny = true; final = false; onHeard(it) } }
         override fun onEvent(eventType: Int, params: Bundle?) {}
         override fun onResults(results: Bundle?) {
-            words(results)?.let { heardAny = true; onHeard(it) }
+            words(results)?.let { heardAny = true; final = true; onHeard(it) }
             if (heardAny) offlineMisses = 0
             again(80)
         }

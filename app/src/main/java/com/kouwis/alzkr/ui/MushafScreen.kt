@@ -265,7 +265,12 @@ fun MushafScreen(
     // where this hearing started on the page, and how many of its words belong to pages already turned
     var hearingStart by remember { mutableIntStateOf(-1) }
     var skipHeard by remember { mutableIntStateOf(0) }
-    ear.onNewHearing = { hearingStart = -1; skipHeard = 0 }
+    // how many of this hearing's words are already judged, for the mistake tone
+    var judged by remember { mutableIntStateOf(0) }
+    ear.onNewHearing = { hearingStart = -1; skipHeard = 0; judged = 0 }
+    val tone = remember { runCatching { android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 55) }.getOrNull() }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { tone?.release() } }
+    var lastTone by remember { mutableStateOf(0L) }
     val tasmeeDone = { k: Int -> tasmeeWords[k].wi in com.kouwis.alzkr.data.Tasmee.words(tasmeeWords[k].key) }
     fun turnFrom(): Int { var p = if (pointer >= 0) pointer else 0; while (p < tasmeeWords.size && tasmeeDone(p)) p++; return p }
     fun markWords(range: Iterable<Int>) {
@@ -280,7 +285,7 @@ fun MushafScreen(
     fun pageEnded(heardUsed: Int) {
         if (tasmeeWords.isNotEmpty() && tasmeeWords.indices.all(tasmeeDone) && currentPage < 604) {
             skipHeard += heardUsed
-            hearingStart = -1
+            hearingStart = -1; judged = 0
             follow = currentPage + 1; followTick++
         }
     }
@@ -290,11 +295,25 @@ fun MushafScreen(
             if (hearingStart < 0) hearingStart = turnFrom()
             // of the service's guesses, the one that goes furthest, word by word
             var best = hearingStart to 0
+            var bestTokens: List<String> = emptyList()
+            var bestPassed: List<Int> = emptyList()
             for (heard in guesses) {
                 val tokens = heard.drop(skipHeard).map { com.kouwis.alzkr.data.Tasmee.norm(it) }.filter { it.isNotEmpty() }
                 if (tokens.isEmpty()) continue
-                val r = com.kouwis.alzkr.data.Tasmee.follow(tokens, words, hearingStart, tasmeeDone)
-                if (r.first > best.first) best = r
+                val passed = ArrayList<Int>()
+                val r = com.kouwis.alzkr.data.Tasmee.follow(tokens, words, hearingStart, tasmeeDone, passed)
+                if (r.first > best.first || bestTokens.isEmpty()) { best = r; bestTokens = tokens; bestPassed = passed }
+            }
+            // a short low tone for a word that was not the one whose turn it is (never for a right one);
+            // the last word of a hearing still being heard may change, so it is judged once settled
+            val settled = if (ear.final) bestTokens.size else bestTokens.size - 1
+            val wrong = bestPassed.filter { it in judged until settled }
+                .filterNot { com.kouwis.alzkr.data.Tasmee.repeated(bestTokens[it], words, best.first) }
+            if (settled > judged) judged = settled
+            val now = System.currentTimeMillis()
+            if (wrong.isNotEmpty() && now - lastTone > 1200) {
+                lastTone = now
+                runCatching { tone?.startTone(android.media.ToneGenerator.TONE_PROP_NACK, 180) }
             }
             if (best.first > hearingStart) {
                 markWords(hearingStart until best.first)

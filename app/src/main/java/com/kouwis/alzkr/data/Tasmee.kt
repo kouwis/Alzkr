@@ -137,7 +137,14 @@ object Tasmee {
      * Words already recited are stepped over. Returns where the turn now is, and how many heard words
      * were used to get there.
      */
-    fun follow(heard: List<String>, words: List<Word>, from: Int, done: (Int) -> Boolean): Pair<Int, Int> {
+    /**
+     * Whether a word passed over is only the reader saying again a word just recited (or the one
+     * before it), which is no mistake.
+     */
+    fun repeated(heard: String, words: List<Word>, at: Int): Boolean =
+        (maxOf(0, at - 3) until at).any { it in words.indices && same(heard, words[it]) }
+
+    fun follow(heard: List<String>, words: List<Word>, from: Int, done: (Int) -> Boolean, passed: MutableList<Int>? = null): Pair<Int, Int> {
         var p = from
         while (p < words.size && done(p)) p++
         var t = 0
@@ -149,7 +156,7 @@ object Tasmee {
             if (n > 0) {
                 t += n; used = t; p++
                 while (p < words.size && done(p)) p++
-            } else t++
+            } else { passed?.add(t); t++ }
         }
         return p to used
     }
