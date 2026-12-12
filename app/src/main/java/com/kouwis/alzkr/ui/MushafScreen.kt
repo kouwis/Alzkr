@@ -297,7 +297,9 @@ fun MushafScreen(
             var best = hearingStart to 0
             var bestTokens: List<String> = emptyList()
             var bestPassed: List<Int> = emptyList()
-            for (heard in guesses) {
+            // only the service's best guess: its other guesses are often nearby words, and a word is
+            // accepted only as it was truly said
+            for (heard in guesses.take(1)) {
                 val tokens = heard.drop(skipHeard).map { com.kouwis.alzkr.data.Tasmee.norm(it) }.filter { it.isNotEmpty() }
                 if (tokens.isEmpty()) continue
                 val passed = ArrayList<Int>()
@@ -967,8 +969,8 @@ internal fun tasmeeWordsOf(q: QuranData, page: Int): List<com.kouwis.alzkr.data.
             val words = texts.getOrPut(wd.key) { q.simple(wd.surah, wd.ayah).split(' ').filter { it.isNotBlank() } }
             if (wi < words.size) {
                 val bare = com.kouwis.alzkr.data.Tasmee.norm(words[wi])
-                val said = com.kouwis.alzkr.data.Tasmee.normSaid(words[wi])
-                val alts = com.kouwis.alzkr.data.Tasmee.altsOf(wd.surah, wd.ayah, wi, bare) + listOf(said).filter { it != bare }
+                val alts = com.kouwis.alzkr.data.Tasmee.altsOf(wd.surah, wd.ayah, wi, bare) +
+                    com.kouwis.alzkr.data.Tasmee.spellings(words[wi]).filter { it != bare }
                 out += com.kouwis.alzkr.data.Tasmee.Word(wd.key, wi, bare, words.size, alts)
             }
         }

@@ -72,9 +72,24 @@ object Tasmee {
             .replace('\u06E7', 'ي').replace('\u06E6', 'ي').replace('\u06E5', 'و')
     )
 
+    /**
+     * The other ways a word of the mushaf is written in ordinary spelling, all to be accepted:
+     * its small alif dropped or read ([norm], [normSaid]); a hamza drawn on a stroke written on an
+     * alif (يَسۡـَٔلُونَكَ, يسألونك); a plural's final alif the mushaf leaves out (جَآءُو, جاءوا).
+     */
+    fun spellings(w: String): List<String> {
+        val forms = LinkedHashSet<String>()
+        val onAlif = w.replace(Regex("\u0640[\u064B-\u0652]*\u0654"), "أ")
+        for (x in listOf(w, onAlif)) { forms += norm(x); forms += normSaid(x) }
+        forms.toList().forEach { f -> if (f.endsWith("و") && !w.trimEnd().endsWith("ا") && !w.contains("وا")) forms += f + "ا" }
+        return forms.filter { it.isNotEmpty() }
+    }
+
     fun norm(s: String): String = marks.replace(s, "")
         .replace('ٱ', 'ا').replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
-        .replace('ى', 'ي').replace('ة', 'ه').replace('ؤ', 'و').replace('ئ', 'ي').replace("ء", "")
+        .replace('ى', 'ي').replace('ة', 'ه')
+        // the hamza's seat differs between the mushaf and ordinary writing (شَيۡـًٔا, شيئا): it is left out on both sides
+        .replace("ؤ", "").replace("ئ", "").replace("ء", "")
         .filter { it in 'ء'..'ي' }
 
     private fun similarity(a: String, b: String): Float {
@@ -92,17 +107,10 @@ object Tasmee {
         return 1f - d[b.length].toFloat() / maxOf(a.length, b.length)
     }
 
-    /**
-     * Whether a heard word is this word: two letters or fewer must match exactly; three letters
-     * must start alike and differ by one at most; longer words may differ a little more.
-     */
-    private fun sameOne(heard: String, word: String): Boolean {
-        if (word.isEmpty() || heard.isEmpty()) return false
-        if (heard == word) return true
-        if (word.length <= 2) return false
-        if (word.length == 3) return heard[0] == word[0] && similarity(heard, word) >= 0.66f
-        return similarity(heard, word) >= 0.6f
-    }
+    /** Whether a heard word is this word: the same letters, every one (after [norm]). */
+    private fun sameOne(heard: String, word: String): Boolean =
+        // every letter as written: «من» is not «فمن», «هدانا» is not «هداي»
+        word.isNotEmpty() && heard == word
 
     private fun same(heard: String, w: Word) = sameOne(heard, w.bare) || w.alts.any { sameOne(heard, it) }
 
