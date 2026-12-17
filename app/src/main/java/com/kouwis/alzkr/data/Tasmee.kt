@@ -39,7 +39,23 @@ object Tasmee {
 
     fun setOn(c: Context, v: Boolean) { sp(c).edit().putBoolean("on", v).apply(); on = v }
 
-    fun words(key: String): Set<Int> = done[key].orEmpty()
+    /**
+     * «اختبار الحفظ»: while a test runs, what is shown is its own (nothing of it is kept), and the
+     * verse it asks about is lit.
+     */
+    private var test: MutableMap<String, MutableSet<Int>>? = null
+    var lit by mutableStateOf<String?>(null)
+        private set
+
+    fun beginTest(shown: Map<String, Set<Int>>, litKey: String) {
+        test = shown.mapValues { it.value.toMutableSet() }.toMutableMap()
+        lit = litKey
+        version++
+    }
+
+    fun endTest() { test = null; lit = null; version++ }
+
+    fun words(key: String): Set<Int> = (test ?: done)[key].orEmpty()
 
     private fun save(c: Context) {
         sp(c).edit().putString("done", done.entries.filter { it.value.isNotEmpty() }
@@ -49,6 +65,11 @@ object Tasmee {
 
     fun mark(c: Context, marks: List<Pair<String, Int>>) {
         if (marks.isEmpty()) return
+        test?.let { t ->
+            marks.forEach { (k, wi) -> t.getOrPut(k) { HashSet() }.add(wi) }
+            version++
+            return
+        }
         var changed = false
         marks.forEach { (k, wi) -> if (done.getOrPut(k) { HashSet() }.add(wi)) changed = true }
         if (changed) save(c)

@@ -208,6 +208,12 @@ private fun PageCanvas(
                     if (ws.isEmpty() || wd.wi in ws) drawRoundRect(mark, wd.hit.topLeft, wd.hit.size, CornerRadius(10f, 10f))
                 }
             }
+            // «اختبار الحفظ»: the verse asked about, lit in gold
+            val lit = if (tasmee) com.kouwis.alzkr.data.Tasmee.lit else null
+            if (lit != null) {
+                val glow = Color(0xFFD4B47A).copy(alpha = if (c.dark) 0.22f else 0.30f)
+                layout.words.filter { it.key == lit }.forEach { drawRoundRect(glow, it.hit.topLeft, it.hit.size, CornerRadius(10f, 10f)) }
+            }
             if (selected != null) {
                 layout.words.filter { it.key == selected }.forEach {
                     drawRoundRect(c.highlight, it.hit.topLeft, it.hit.size, CornerRadius(10f, 10f))
@@ -249,7 +255,10 @@ private fun PageCanvas(
                 val faint = 0
                 layout.words.forEach { wd ->
                     wordPaint.textScaleX = wd.scaleX
-                    if (tasmee) wordPaint.alpha = if (wd.wi in com.kouwis.alzkr.data.Tasmee.words(wd.key)) 255 else faint
+                    if (tasmee) {
+                        wordPaint.color = (if (wd.key == lit) (if (c.dark) Color(0xFFE9CF95) else Color(0xFF7A5A22)) else c.ink).toArgb()
+                        wordPaint.alpha = if (wd.wi in com.kouwis.alzkr.data.Tasmee.words(wd.key)) 255 else faint
+                    }
                     nc.drawText(wd.text, wd.x, wd.baseline, wordPaint)
                 }
                 wordPaint.alpha = 255

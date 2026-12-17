@@ -181,3 +181,39 @@
 ثيم التطبيق (فاتح وداكن)	App theme (light and dark)	Thème de l’app (clair et sombre)	Uygulama teması (açık ve koyu)	App-Design (hell und dunkel)	Tema de la app (claro y oscuro)	Tema aplikasi (terang dan gelap)	Tema aplikasi (cerah dan gelap)
 الكلمة التالية	Next word	Mot suivant	Sonraki kelime	Nächstes Wort	Siguiente palabra	Kata berikutnya	Perkataan seterusnya
 أظهر الآية	Show the verse	Afficher le verset	Ayeti göster	Vers zeigen	Mostrar la aleya	Tampilkan ayat	Paparkan ayat
+صفحة {0}–{1}	Pages {0}–{1}	Pages {0}–{1}	Sayfa {0}–{1}	Seiten {0}–{1}	Páginas {0}–{1}	Halaman {0}–{1}	Halaman {0}–{1}
+{0} من {1} · {2}	{0} of {1} · {2}	{0} sur {1} · {2}	{0}/{1} · {2}	{0} von {1} · {2}	{0} de {1} · {2}	{0} dari {1} · {2}	{0} daripada {1} · {2}
+سؤال {0} من {1}	Question {0} of {1}	Question {0} sur {1}	Soru {0}/{1}	Frage {0} von {1}	Pregunta {0} de {1}	Soal {0} dari {1}	Soalan {0} daripada {1}
+النطاق صغير: اختر آيات أكثر	The range is too small: choose more verses	Plage trop petite : choisissez plus de versets	Aralık çok küçük: daha fazla ayet seçin	Bereich zu klein: mehr Verse wählen	Rango muy pequeño: elige más aleyas	Rentang terlalu kecil: pilih lebih banyak ayat	Julat terlalu kecil: pilih lebih banyak ayat
+اختبار · {0}	Test · {0}	Test · {0}	Sınav · {0}	Test · {0}	Prueba · {0}	Ujian · {0}	Ujian · {0}
+إنهاء	End	Terminer	Bitir	Beenden	Terminar	Selesai	Tamat
+اختبار	Test	Test	Sınav	Test	Prueba	Ujian	Ujian
+أكمل بعد الآية المضيئة	Go on after the lit verse	Continuez après le verset éclairé	Işıklı ayetten sonra devam edin	Nach dem hervorgehobenen Vers weiter	Continúa tras la aleya iluminada	Lanjutkan setelah ayat yang menyala	Teruskan selepas ayat yang bercahaya
+المس الميكروفون وأكمل	Touch the microphone and go on	Touchez le micro et continuez	Mikrofona dokunup devam edin	Mikrofon antippen und weiter	Toca el micrófono y continúa	Sentuh mikrofon lalu lanjutkan	Sentuh mikrofon dan teruskan
+سؤال {0} من {1} · صفحة {2}	Question {0} of {1} · page {2}	Question {0} sur {1} · page {2}	Soru {0}/{1} · sayfa {2}	Frage {0} von {1} · Seite {2}	Pregunta {0} de {1} · página {2}	Soal {0} dari {1} · halaman {2}	Soalan {0} daripada {1} · halaman {2}
+اختبار الحفظ	Memorization test	Test de mémorisation	Ezber sınavı	Auswendig-Test	Prueba de memorización	Ujian hafalan	Ujian hafazan
+تضيء آية عشوائية، وتكمل ما بعدها من حفظك	A random verse lights up; recite what follows from memory	Un verset au hasard s’éclaire ; récitez la suite de mémoire	Rastgele bir ayet yanar; devamını ezberden okuyun	Ein zufälliger Vers leuchtet auf; sag das Folgende auswendig	Se ilumina una aleya al azar; recita lo que sigue de memoria	Satu ayat acak menyala; lanjutkan dari hafalanmu	Satu ayat rawak bercahaya; teruskan dari hafazanmu
+من أين	From where	D’où	Nereden	Woher	Desde dónde	Dari mana	Dari mana
+سورة	Surah	Sourate	Sure	Sure	Sura	Surah	Surah
+عدة سور	Several surahs	Plusieurs sourates	Birkaç sure	Mehrere Suren	Varias suras	Beberapa surah	Beberapa surah
+آيات	Verses	Versets	Ayetler	Verse	Aleyas	Ayat	Ayat
+صفحات	Pages	Pages	Sayfalar	Seiten	Páginas	Halaman	Halaman
+من آية	From verse	Du verset	Ayetten	Ab Vers	Desde la aleya	Dari ayat	Dari ayat
+إلى آية	To verse	Au verset	Ayete	Bis Vers	Hasta la aleya	Sampai ayat	Hingga ayat
+من صفحة	From page	De la page	Sayfadan	Ab Seite	Desde la página	Dari halaman	Dari halaman
+إلى صفحة	To page	À la page	Sayfaya	Bis Seite	Hasta la página	Sampai halaman	Hingga halaman
+عدد الأسئلة	Questions	Questions	Soru sayısı	Fragen	Preguntas	Jumlah soal	Bilangan soalan
+تُسمّع بعد كل آية	Recite after each verse	À réciter après chaque verset	Her ayetten sonra okunacak	Nach jedem Vers aufsagen	Recitar tras cada aleya	Dibaca setelah tiap ayat	Dibaca selepas setiap ayat
+آيتين	2 verses	2 versets	2 ayet	2 Verse	2 aleyas	2 ayat	2 ayat
+٣ آيات	3 verses	3 versets	3 ayet	3 Verse	3 aleyas	3 ayat	3 ayat
+ابدأ الاختبار	Start the test	Commencer le test	Sınava başla	Test starten	Empezar la prueba	Mulai ujian	Mulakan ujian
+آخر اختبار: {0}	Last test: {0}	Dernier test : {0}	Son sınav: {0}	Letzter Test: {0}	Última prueba: {0}	Ujian terakhir: {0}	Ujian terakhir: {0}
+نتيجة الاختبار	Test result	Résultat du test	Sınav sonucu	Testergebnis	Resultado de la prueba	Hasil ujian	Keputusan ujian
+أخطاء	Mistakes	Erreurs	Hatalar	Fehler	Errores	Kesalahan	Kesilapan
+تلميحات	Hints	Indices	İpuçları	Hinweise	Pistas	Petunjuk	Petunjuk
+الوقت	Time	Temps	Süre	Zeit	Tiempo	Waktu	Masa
+لم تُكمل	Not finished	Non terminé	Tamamlanmadı	Nicht beendet	Sin terminar	Belum selesai	Belum selesai
+{0} أخطاء · {1} تلميحات	{0} mistakes · {1} hints	{0} erreurs · {1} indices	{0} hata · {1} ipucu	{0} Fehler · {1} Hinweise	{0} errores · {1} pistas	{0} kesalahan · {1} petunjuk	{0} kesilapan · {1} petunjuk
+{0} تلميحات	{0} hints	{0} indices	{0} ipucu	{0} Hinweise	{0} pistas	{0} petunjuk	{0} petunjuk
+{0} أخطاء	{0} mistakes	{0} erreurs	{0} hata	{0} Fehler	{0} errores	{0} kesalahan	{0} kesilapan
+اختبار جديد	New test	Nouveau test	Yeni sınav	Neuer Test	Nueva prueba	Ujian baru	Ujian baharu

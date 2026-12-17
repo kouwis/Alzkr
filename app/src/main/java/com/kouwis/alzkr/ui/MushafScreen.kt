@@ -24,6 +24,8 @@ import androidx.compose.foundation.border
 import com.kouwis.alzkr.data.PageLine
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -259,6 +261,19 @@ fun MushafScreen(
     LaunchedEffect(tasmee) {
         if (tasmee) { if (recitation != null) com.kouwis.alzkr.audio.QuranAudio.stop(ctx) } else ear.stop()
     }
+    // «اختبار الحفظ»: the setup panel, the test going on, and its result
+    var examSetup by remember { mutableStateOf(false) }
+    val exam = com.kouwis.alzkr.data.Exam.session
+    val question = exam?.current
+    // the verses to recite now, and how many words each has (to know when they are all said)
+    val examTargets = question?.targets?.toSet()
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { com.kouwis.alzkr.data.Exam.cancel(); com.kouwis.alzkr.data.Tasmee.endTest() }
+    }
+    fun listenNow() {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) ear.start()
+        else askMic.launch(android.Manifest.permission.RECORD_AUDIO)
+    }
     val tasmeeWords = remember(currentPage) { tasmeeWordsOf(q, currentPage) }
     // the word whose turn it is on this page (-1: the first not yet recited)
     var pointer by remember(currentPage) { mutableIntStateOf(-1) }
@@ -272,7 +287,25 @@ fun MushafScreen(
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { tone?.release() } }
     var lastTone by remember { mutableStateOf(0L) }
     val tasmeeDone = { k: Int -> tasmeeWords[k].wi in com.kouwis.alzkr.data.Tasmee.words(tasmeeWords[k].key) }
-    fun turnFrom(): Int { var p = if (pointer >= 0) pointer else 0; while (p < tasmeeWords.size && tasmeeDone(p)) p++; return p }
+    fun turnFrom(): Int {
+        // in a test the turn starts at the first word after the lit verse
+        var p = when {
+            pointer >= 0 -> pointer
+            examTargets != null -> tasmeeWords.indexOfFirst { it.key in examTargets }.let { if (it < 0) tasmeeWords.size else it }
+            else -> 0
+        }
+        while (p < tasmeeWords.size && tasmeeDone(p)) p++
+        return p
+    }
+    fun wordsOf(key: String): Int = parseKey(key)?.let { (s, a) -> q.simple(s, a).split(' ').count { it.isNotBlank() } } ?: 0
+    // a question recited to its end: on to the next one, or the result after the last
+    var advancing by remember { mutableStateOf(false) }
+    fun checkQuestion() {
+        val qn = com.kouwis.alzkr.data.Exam.session?.current ?: return
+        if (qn.finished) return
+        val all = qn.targets.all { k -> val n = wordsOf(k); (0 until n).all { it in com.kouwis.alzkr.data.Tasmee.words(k) } }
+        if (all) { qn.finished = true; advancing = true }
+    }
     fun markWords(range: Iterable<Int>) {
         // each word shown; a verse's number shows with its last word
         val marks = range.filter { it in tasmeeWords.indices }.flatMap { k ->
@@ -283,6 +316,17 @@ fun MushafScreen(
     }
     // the page recited to its end: on to the next, and the listening goes on there
     fun pageEnded(heardUsed: Int) {
+        if (examTargets != null) {
+            checkQuestion()
+            // the verses to recite go on over the page
+            val qn = com.kouwis.alzkr.data.Exam.session?.current
+            if (qn != null && !qn.finished && turnFrom() >= tasmeeWords.size && currentPage < 604) {
+                skipHeard += heardUsed
+                hearingStart = -1; judged = 0
+                follow = currentPage + 1; followTick++
+            }
+            return
+        }
         if (tasmeeWords.isNotEmpty() && tasmeeWords.indices.all(tasmeeDone) && currentPage < 604) {
             skipHeard += heardUsed
             hearingStart = -1; judged = 0
@@ -290,8 +334,12 @@ fun MushafScreen(
         }
     }
     ear.onHeard = { guesses ->
-        val words = tasmeeWords
-        if (words.isNotEmpty()) {
+        // in a test only the verses asked for can be recited (nothing after them), and nothing while moving on
+        val words = if (examTargets != null) tasmeeWords.let { w ->
+            val last = w.indexOfLast { it.key in examTargets }
+            if (last >= 0) w.subList(0, last + 1) else w
+        } else tasmeeWords
+        if (words.isNotEmpty() && !advancing) {
             if (hearingStart < 0) hearingStart = turnFrom()
             // of the service's guesses, the one that goes furthest, word by word
             var best = hearingStart to 0
@@ -315,6 +363,7 @@ fun MushafScreen(
             val now = System.currentTimeMillis()
             if (wrong.isNotEmpty() && now - lastTone > 1200) {
                 lastTone = now
+                com.kouwis.alzkr.data.Exam.session?.current?.let { it.mistakes++ }
                 runCatching { tone?.startTone(android.media.ToneGenerator.TONE_PROP_NACK, 180) }
             }
             if (best.first > hearingStart) {
@@ -327,14 +376,50 @@ fun MushafScreen(
     // «كلمة»: the word whose turn it is; «الآية»: the rest of its verse
     val hintWord = {
         val p = turnFrom()
-        if (p < tasmeeWords.size) { markWords(listOf(p)); pointer = p + 1; pageEnded(0) }
+        if (p < tasmeeWords.size) {
+            com.kouwis.alzkr.data.Exam.session?.current?.let { it.hints++ }
+            markWords(listOf(p)); pointer = p + 1; pageEnded(0)
+        }
     }
     val hintVerse = {
         val p = turnFrom()
         if (p < tasmeeWords.size) {
             val key = tasmeeWords[p].key
             val end = (p until tasmeeWords.size).firstOrNull { tasmeeWords[it].key != key } ?: tasmeeWords.size
+            com.kouwis.alzkr.data.Exam.session?.current?.let { it.hints++ }
             markWords(p until end); pointer = end; pageEnded(0)
+        }
+    }
+    // each question: only its verse shown and lit, the page turned to it, a new hearing
+    LaunchedEffect(exam, exam?.index) {
+        val qn = question ?: run { com.kouwis.alzkr.data.Tasmee.endTest(); return@LaunchedEffect }
+        val n = wordsOf(qn.key)
+        com.kouwis.alzkr.data.Tasmee.beginTest(mapOf(qn.key to (0..n).toSet()), qn.key)
+        pointer = -1; hearingStart = -1; skipHeard = 0; judged = 0
+        val pg = q.pageOf(qn.s, qn.a)
+        if (pg != currentPage) { follow = pg; followTick++ }
+        if (ear.listening) { ear.stop(); ear.start() }
+    }
+    // the lit verse ends its page: the verses to recite are on the next one
+    LaunchedEffect(currentPage, exam?.index, tasmeeWords) {
+        val qn = question ?: return@LaunchedEffect
+        if (currentPage == q.pageOf(qn.s, qn.a) && tasmeeWords.none { it.key in qn.targets } && currentPage < 604) {
+            follow = currentPage + 1; followTick++
+        }
+    }
+    LaunchedEffect(advancing) {
+        if (!advancing) return@LaunchedEffect
+        kotlinx.coroutines.delay(900)
+        advancing = false
+        val e = com.kouwis.alzkr.data.Exam.session ?: return@LaunchedEffect
+        if (e.index + 1 < e.questions.size) e.index++ else { ear.stop(); com.kouwis.alzkr.data.Exam.finish(ctx) }
+    }
+    val skipQuestion = {
+        val e = com.kouwis.alzkr.data.Exam.session
+        val qn = e?.current
+        if (e != null && qn != null && !advancing) {
+            if (!qn.finished) { qn.skipped = true; qn.finished = true }
+            if (e.index + 1 < e.questions.size) e.index++ else { ear.stop(); com.kouwis.alzkr.data.Exam.finish(ctx) }
         }
     }
     LaunchedEffect(Unit) { com.kouwis.alzkr.audio.QuranAudio.loadOptions(ctx) }
@@ -429,13 +514,21 @@ fun MushafScreen(
                 tasmee = tasmee,
                 onClearTasmee = { clearPage = true },
                 khatma = khatma,
+                onExam = { examSetup = true },
+                exam = exam?.let { t("سؤال {0} من {1}", quranNum(it.index + 1), quranNum(it.questions.size)) to it.label },
+                onEndExam = { ear.stop(); com.kouwis.alzkr.data.Exam.finish(ctx) },
             )
         }
 
-        if (tasmee) TasmeeBar(q, currentPage, ear, onHintWord = hintWord, onHintVerse = hintVerse, onStart = {
-            if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) ear.start()
-            else askMic.launch(android.Manifest.permission.RECORD_AUDIO)
+        if (tasmee) TasmeeBar(q, currentPage, ear, onHintWord = hintWord, onHintVerse = hintVerse, onStart = { listenNow() },
+            exam = exam, onNext = skipQuestion)
+        if (examSetup) ExamSetupPanel(q, onClose = { examSetup = false }, onStart = { setup ->
+            if (com.kouwis.alzkr.data.Exam.start(ctx, q, setup)) { examSetup = false; listenNow() }
+            else Toast.makeText(ctx, t("النطاق صغير: اختر آيات أكثر"), Toast.LENGTH_LONG).show()
         })
+        com.kouwis.alzkr.data.Exam.result?.let { r ->
+            ExamResult(q, r, onClose = { com.kouwis.alzkr.data.Exam.result = null }, onAgain = { com.kouwis.alzkr.data.Exam.result = null; examSetup = true })
+        }
 
         // the player comes and goes with the top bar (a tap on the page), so it never sits over the last lines;
         // touching it keeps it up
@@ -731,6 +824,10 @@ private fun TopBar(
     tasmee: Boolean = false,
     onClearTasmee: () -> Unit = {},
     khatma: Boolean = false,
+    onExam: () -> Unit = {},
+    /** a test going on: «سؤال ٣ من ١٠» and its range */
+    exam: Pair<String, String>? = null,
+    onEndExam: () -> Unit = {},
 ) {
     val c = LocalColors.current
     Column(Modifier.fillMaxWidth().shadow(6.dp).background(c.card)) {
@@ -746,7 +843,10 @@ private fun TopBar(
             Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).springClick(label = t("رجوع"), onClick = onBack), contentAlignment = Alignment.Center) {
                 Icon(Ic.back, t("رجوع"), tint = c.text, modifier = Modifier.size(22.dp))
             }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (exam != null) Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(t("اختبار · {0}", exam.first), color = c.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(exam.second, color = c.muted, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            } else Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(q.surahName(q.surahOfPage(page, tj)), color = c.text, fontSize = 18.sp, fontFamily = AppFonts.naskhBold, maxLines = 1)
                     // reading in «الخاتمة», not the ordinary reading
@@ -760,9 +860,17 @@ private fun TopBar(
                     color = c.muted, fontSize = 11.sp, maxLines = 1,
                 )
             }
-            // in «التسميع» there is no listening: its place clears what was recited on this page
-            if (tasmee) RoundIconButton(Ic.trash, t("مسح تسميع الصفحة"), onClearTasmee, tint = c.heart, size = 40.dp)
-            else RoundIconButton(Ic.headphones, t("استماع"), onListen, tint = c.primary, size = 40.dp)
+            // in «التسميع» there is no listening: its place is «اختبار» (or «إنهاء» during one), then clearing the page
+            if (tasmee) {
+                val label = if (exam != null) t("إنهاء") else t("اختبار")
+                Text(
+                    label, color = KhatmaGold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, KhatmaGold, RoundedCornerShape(20.dp))
+                        .springClick(role = Role.Button, label = label) { if (exam != null) onEndExam() else onExam() }
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                )
+                if (exam == null) RoundIconButton(Ic.trash, t("مسح تسميع الصفحة"), onClearTasmee, tint = c.heart, size = 40.dp)
+            } else RoundIconButton(Ic.headphones, t("استماع"), onListen, tint = c.primary, size = 40.dp)
             RoundIconButton(Ic.search, t("بحث"), onSearch, size = 40.dp)
             RoundIconButton(
                 if (pageBookmarked) Ic.bookmarkFilled else Ic.bookmark,
@@ -980,7 +1088,10 @@ internal fun tasmeeWordsOf(q: QuranData, page: Int): List<com.kouwis.alzkr.data.
 
 /** «التسميع» at the foot of the page: the microphone, how much of the page is recited, start and stop. */
 @Composable
-private fun BoxScope.TasmeeBar(q: QuranData, page: Int, ear: TasmeeEar, onHintWord: () -> Unit, onHintVerse: () -> Unit, onStart: () -> Unit) {
+private fun BoxScope.TasmeeBar(
+    q: QuranData, page: Int, ear: TasmeeEar, onHintWord: () -> Unit, onHintVerse: () -> Unit, onStart: () -> Unit,
+    exam: com.kouwis.alzkr.data.Exam.Session? = null, onNext: () -> Unit = {},
+) {
     val c = LocalColors.current
     @Suppress("UNUSED_VARIABLE") val v = com.kouwis.alzkr.data.Tasmee.version
     val words = remember(page) { tasmeeWordsOf(q, page) }
@@ -1003,17 +1114,35 @@ private fun BoxScope.TasmeeBar(q: QuranData, page: Int, ear: TasmeeEar, onHintWo
             .border(1.dp, Color(0xFF34405C), RoundedCornerShape(28.dp)).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(38.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }.clip(CircleShape).background(Color(0xFFD4B47A)), contentAlignment = Alignment.Center) {
+        // in a test the microphone itself starts and stops the listening (the button is «التالي»)
+        Box(
+            Modifier.size(38.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }.clip(CircleShape).background(Color(0xFFD4B47A))
+                .then(if (exam != null) Modifier.springClick(role = Role.Button, label = if (ear.listening) t("إيقاف") else t("ابدأ")) { if (ear.listening) ear.stop() else onStart() } else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
             Icon(Ic.mic, null, tint = Color(0xFF1A1508), modifier = Modifier.size(20.dp))
         }
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(
-                ear.problem ?: if (ear.listening) t("أسمعك… اقرأ من حفظك") else t("اقرأ من حفظك"),
+                ear.problem ?: when {
+                    exam != null -> if (ear.listening) t("أكمل بعد الآية المضيئة") else t("المس الميكروفون وأكمل")
+                    ear.listening -> t("أسمعك… اقرأ من حفظك")
+                    else -> t("اقرأ من حفظك")
+                },
                 color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 18.sp,
             )
-            Text(t("صفحة {0} · سمّعت {1}٪", quranNum(page), quranNum(pct)), color = Color(0xFFB9C2D6), fontSize = 11.sp)
+            Text(
+                if (exam != null) t("سؤال {0} من {1} · صفحة {2}", quranNum(exam.index + 1), quranNum(exam.questions.size), quranNum(page))
+                else t("صفحة {0} · سمّعت {1}٪", quranNum(page), quranNum(pct)),
+                color = Color(0xFFB9C2D6), fontSize = 11.sp,
+            )
         }
-        Text(
+        if (exam != null) Text(
+            t("التالي"), color = Color(0xFF1A1508), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xFFD4B47A))
+                .springClick(role = Role.Button, label = t("التالي")) { onNext() }
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) else Text(
             if (ear.listening) t("إيقاف") else t("ابدأ"),
             color = if (ear.listening) Color.White else Color(0xFF1A1508), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(RoundedCornerShape(16.dp))
@@ -1040,3 +1169,221 @@ private fun ConfirmDialog(title: String, text: String, confirm: String, onConfir
 
 /** the khatma's mark: gold on the card and in the mushaf */
 internal val KhatmaGold = androidx.compose.ui.graphics.Color(0xFFD4B47A)
+
+/** «اختبار الحفظ»: what to be tested on, from the foot of the screen. */
+@Composable
+private fun BoxScope.ExamSetupPanel(q: QuranData, onClose: () -> Unit, onStart: (com.kouwis.alzkr.data.Exam.Setup) -> Unit) {
+    val c = LocalColors.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var st by remember { mutableStateOf(com.kouwis.alzkr.data.Exam.loadSetup(ctx)) }
+    val last = remember { com.kouwis.alzkr.data.Exam.lastResult(ctx) }
+    val E = com.kouwis.alzkr.data.Exam.Scope.entries
+    androidx.activity.compose.BackHandler(onBack = onClose)
+    // the dimmed page behind: a tap closes the panel
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).pointerInput(Unit) { detectTapGestures { onClose() } })
+    Column(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(c.card)
+            .pointerInput(Unit) { detectTapGestures { } }
+            .navigationBarsPadding().padding(horizontal = 22.dp).padding(top = 10.dp, bottom = 18.dp),
+    ) {
+        Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(c.border))
+        Spacer(Modifier.height(14.dp))
+        Text(t("اختبار الحفظ"), color = c.text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+        Text(t("تضيء آية عشوائية، وتكمل ما بعدها من حفظك"), color = c.muted, fontSize = 12.5.sp)
+        Spacer(Modifier.height(16.dp))
+        Text(t("من أين"), color = c.text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(8.dp))
+        ChoiceRow(listOf(t("سورة"), t("عدة سور"), t("آيات"), t("صفحات")), st.scope.ordinal) { st = st.copy(scope = E[it]) }
+        Spacer(Modifier.height(12.dp))
+        when (st.scope) {
+            com.kouwis.alzkr.data.Exam.Scope.Surah ->
+                ExamField(t("السورة"), Modifier.fillMaxWidth()) { SurahPick(q, st.surah) { st = st.copy(surah = it) } }
+            com.kouwis.alzkr.data.Exam.Scope.Surahs -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ExamField(t("من"), Modifier.weight(1f)) { SurahPick(q, st.surah) { st = st.copy(surah = it) } }
+                ExamField(t("إلى"), Modifier.weight(1f)) { SurahPick(q, st.toSurah) { st = st.copy(toSurah = it) } }
+            }
+            com.kouwis.alzkr.data.Exam.Scope.Ayat -> {
+                val n = q.surahs[st.surah - 1].ayahs
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ExamField(t("السورة"), Modifier.weight(1.4f)) { SurahPick(q, st.surah) { st = st.copy(surah = it, fromAyah = 1, toAyah = q.surahs[it - 1].ayahs) } }
+                    ExamField(t("من آية"), Modifier.weight(1f)) { NumPick(st.fromAyah, 1, n) { st = st.copy(fromAyah = it) } }
+                    ExamField(t("إلى آية"), Modifier.weight(1f)) { NumPick(st.toAyah, 1, n) { st = st.copy(toAyah = it) } }
+                }
+            }
+            com.kouwis.alzkr.data.Exam.Scope.Pages -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ExamField(t("من صفحة"), Modifier.weight(1f)) { NumPick(st.fromPage, 1, 604) { st = st.copy(fromPage = it) } }
+                ExamField(t("إلى صفحة"), Modifier.weight(1f)) { NumPick(st.toPage, 1, 604) { st = st.copy(toPage = it) } }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(t("عدد الأسئلة"), color = c.text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(8.dp))
+        val counts = listOf(5, 10, 20)
+        ChoiceRow(counts.map { quranNum(it) }, counts.indexOf(st.count).coerceAtLeast(0)) { st = st.copy(count = counts[it]) }
+        Spacer(Modifier.height(16.dp))
+        Text(t("تُسمّع بعد كل آية"), color = c.text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(8.dp))
+        ChoiceRow(listOf(t("آية"), t("آيتين"), t("٣ آيات")), (st.after - 1).coerceIn(0, 2)) { st = st.copy(after = it + 1) }
+        Spacer(Modifier.height(22.dp))
+        Text(
+            t("ابدأ الاختبار"), color = c.onPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(c.primary)
+                .springClick(role = Role.Button, label = t("ابدأ الاختبار")) { onStart(st) }.padding(vertical = 14.dp),
+        )
+        if (last.isNotBlank()) Text(
+            t("آخر اختبار: {0}", last), color = c.muted, fontSize = 12.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        )
+    }
+}
+
+@Composable
+private fun ChoiceRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    val c = LocalColors.current
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEachIndexed { i, o ->
+            val on = i == selected
+            Text(
+                o, color = if (on) c.onPrimary else c.text, fontSize = 13.5.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
+                modifier = Modifier.clip(RoundedCornerShape(18.dp))
+                    .then(if (on) Modifier.background(c.primary) else Modifier.border(1.dp, c.border, RoundedCornerShape(18.dp)))
+                    .springClick(role = Role.Tab, haptic = Haptic.Tick, label = o) { onSelect(i) }
+                    .padding(horizontal = 15.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExamField(label: String, modifier: Modifier, content: @Composable () -> Unit) {
+    val c = LocalColors.current
+    Column(modifier) {
+        Text(label, color = c.muted, fontSize = 12.sp)
+        Spacer(Modifier.height(5.dp))
+        Box(
+            Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(c.bg)
+                .border(1.dp, c.border, RoundedCornerShape(14.dp)),
+            contentAlignment = Alignment.CenterStart,
+        ) { content() }
+    }
+}
+
+@Composable
+private fun SurahPick(q: QuranData, value: Int, onPick: (Int) -> Unit) {
+    val c = LocalColors.current
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxSize().clickable { open = true }.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(q.surahName(value), color = c.text, fontSize = 17.sp, fontFamily = AppFonts.naskhBold, maxLines = 1, modifier = Modifier.weight(1f))
+            Icon(Ic.chevronDown, null, tint = c.muted, modifier = Modifier.size(16.dp))
+        }
+        androidx.compose.material3.DropdownMenu(open, { open = false }, Modifier.heightIn(max = 360.dp).background(c.card)) {
+            for (n in 1..114) androidx.compose.material3.DropdownMenuItem(
+                text = { Text("${quranNum(n)}. ${q.surahName(n)}", color = c.text, fontSize = 15.sp) },
+                onClick = { onPick(n); open = false },
+            )
+        }
+    }
+}
+
+/** a number chosen with − and +, held to [min]..[max]; a tap on it lets it be typed */
+@Composable
+private fun NumPick(value: Int, min: Int, max: Int, onChange: (Int) -> Unit) {
+    val c = LocalColors.current
+    var text by remember(value) { mutableStateOf(value.toString()) }
+    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(36.dp).clickable { onChange((value - 1).coerceAtLeast(min)) }, contentAlignment = Alignment.Center) {
+            Text("−", color = c.muted, fontSize = 18.sp)
+        }
+        androidx.compose.foundation.text.BasicTextField(
+            text, { v -> val d = v.filter { it.isDigit() }.take(3); text = d; d.toIntOrNull()?.let { onChange(it.coerceIn(min, max)) } },
+            modifier = Modifier.weight(1f),
+            singleLine = true,
+            textStyle = androidx.compose.ui.text.TextStyle(color = c.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(c.primary),
+        )
+        Box(Modifier.size(36.dp).clickable { onChange((value + 1).coerceAtMost(max)) }, contentAlignment = Alignment.Center) {
+            Text("+", color = c.muted, fontSize = 18.sp)
+        }
+    }
+}
+
+/** the test's result: how many were right, mistakes, help taken, time, and each question */
+@Composable
+private fun ExamResult(q: QuranData, r: com.kouwis.alzkr.data.Exam.Session, onClose: () -> Unit, onAgain: () -> Unit) {
+    val c = LocalColors.current
+    androidx.activity.compose.BackHandler(onBack = onClose)
+    Column(
+        Modifier.fillMaxSize().background(c.bg).pointerInput(Unit) { detectTapGestures { } }
+            .statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp).padding(top = 24.dp, bottom = 16.dp),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.card).padding(vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(t("نتيجة الاختبار"), color = c.muted, fontSize = 14.sp)
+            Text(t("{0} من {1}", quranNum(r.rightCount), quranNum(r.questions.size)), color = c.text, fontSize = 38.sp, fontWeight = FontWeight.Bold)
+            Text(r.label, color = c.muted, fontSize = 12.5.sp)
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                val sec = r.seconds
+                for ((v, l) in listOf(
+                    quranNum(r.questions.sumOf { it.mistakes }) to t("أخطاء"),
+                    quranNum(r.questions.sumOf { it.hints }) to t("تلميحات"),
+                    com.kouwis.alzkr.data.ArabicText.digitsOf("${sec / 60}:${(sec % 60).toString().padStart(2, '0')}") to t("الوقت"),
+                )) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(v, color = c.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text(l, color = c.muted, fontSize = 12.sp)
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        androidx.compose.foundation.lazy.LazyColumn(
+            Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.card),
+        ) {
+            items(r.questions.size) { i ->
+                val qn = r.questions[i]
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(24.dp).clip(CircleShape).background(if (qn.right) Color(0xFF2E7D4F).copy(alpha = 0.14f) else Color(0xFFB4532A).copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (qn.right) Icon(Ic.check, null, tint = Color(0xFF2E7D4F), modifier = Modifier.size(14.dp))
+                        else Text("!", color = Color(0xFFB4532A), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text("${q.surahName(qn.s)} ${quranNum(qn.a)}", color = c.text, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                    val note = when {
+                        qn.skipped -> t("لم تُكمل")
+                        qn.hints > 0 && qn.mistakes > 0 -> t("{0} أخطاء · {1} تلميحات", quranNum(qn.mistakes), quranNum(qn.hints))
+                        qn.hints > 0 -> t("{0} تلميحات", quranNum(qn.hints))
+                        qn.mistakes > 0 -> t("{0} أخطاء", quranNum(qn.mistakes))
+                        !qn.finished -> t("لم تُكمل")
+                        else -> ""
+                    }
+                    if (note.isNotEmpty()) Text(note, color = c.muted, fontSize = 12.sp)
+                }
+                if (i < r.questions.lastIndex) HorizontalDivider(color = c.border.copy(alpha = 0.6f), modifier = Modifier.padding(horizontal = 16.dp))
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                t("إنهاء"), color = c.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).border(1.dp, c.border, RoundedCornerShape(24.dp))
+                    .springClick(role = Role.Button, label = t("إنهاء")) { onClose() }.padding(vertical = 13.dp),
+            )
+            Text(
+                t("اختبار جديد"), color = c.onPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(c.primary)
+                    .springClick(role = Role.Button, label = t("اختبار جديد")) { onAgain() }.padding(vertical = 13.dp),
+            )
+        }
+    }
+}
