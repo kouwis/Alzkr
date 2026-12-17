@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.kouwis.alzkr.data.AppFonts
 import com.kouwis.alzkr.ui.AlzkrApp
 
@@ -19,6 +21,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         com.kouwis.alzkr.data.CrashLog.install(this)
+        lifecycle.addObserver(watchPlace)
         AppFonts.init(this)
         if (savedInstanceState == null) open.value = intent?.getStringExtra(EXTRA_OPEN)
         // the opening animation, on a fresh start only (not when a widget or a notification opens the app)
@@ -36,6 +39,22 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    // the place for the prayer times follows the phone: checked as soon as the app is in front, and every
+    // five minutes while it stays there (see LocationWatch)
+    private val watchPlace = object : androidx.lifecycle.DefaultLifecycleObserver {
+        private var job: kotlinx.coroutines.Job? = null
+        override fun onStart(owner: androidx.lifecycle.LifecycleOwner) {
+            job?.cancel()
+            job = lifecycleScope.launch {
+                while (true) {
+                    com.kouwis.alzkr.data.LocationWatch.check(applicationContext)
+                    kotlinx.coroutines.delay(5 * 60_000L)
+                }
+            }
+        }
+        override fun onStop(owner: androidx.lifecycle.LifecycleOwner) { job?.cancel(); job = null }
     }
 
     /** While an adhan or an alarm sounds, a volume button stops it. */

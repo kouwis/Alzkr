@@ -108,8 +108,6 @@ private fun longDay(name: String): String = when (name) {
     else -> name
 }
 
-/** When the place was last quietly checked, for this run of the app. */
-private object LocationCheck { var last = 0L }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -170,12 +168,7 @@ fun AdhkarHomeScreen(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, onSe
         }
     }
     fun granted() = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-    // each time the Adhkar home opens, quietly check we're still where the times were worked out
-    // (at most every 30 minutes, not on every return to this screen)
-    LaunchedEffect(hasPlace) {
-        val t = System.currentTimeMillis()
-        if (hasPlace && prefs.autoLocate && granted() && t - LocationCheck.last > 30 * 60_000L) { LocationCheck.last = t; locateNow(quiet = true) }
-    }
+    // the place keeps itself up to date while the app is open (LocationWatch, from MainActivity)
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) locateNow()
     }

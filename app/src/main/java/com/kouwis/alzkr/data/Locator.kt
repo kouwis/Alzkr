@@ -66,6 +66,46 @@ object Locator {
         return Result.Found(Fix(loc.latitude, loc.longitude, placeName(context, loc.latitude, loc.longitude)))
     }
 
+    private fun providers(lm: LocationManager) = buildList {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(LocationManager.FUSED_PROVIDER)
+        add(LocationManager.NETWORK_PROVIDER)
+        add(LocationManager.GPS_PROVIDER)
+    }.filter { p -> runCatching { lm.isProviderEnabled(p) }.getOrDefault(false) }
+
+    /** At once, no waiting: the newest fix the phone already holds (from any app), if no older than [maxAgeMs]. */
+    @SuppressLint("MissingPermission")
+    fun lastKnown(context: Context, maxAgeMs: Long): Location? {
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        if (!LocationManagerCompat.isLocationEnabled(lm)) return null
+        return (providers(lm) + LocationManager.PASSIVE_PROVIDER)
+            .mapNotNull { p -> runCatching { lm.getLastKnownLocation(p) }.getOrNull() }
+            .filter { System.currentTimeMillis() - it.time < maxAgeMs }
+            .maxByOrNull { it.time }
+    }
+
+    /** A fix asked of the phone now (up to 12 s), without the place's name. */
+    @SuppressLint("MissingPermission")
+    suspend fun fresh(context: Context): Location? {
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        if (!LocationManagerCompat.isLocationEnabled(lm)) return null
+        val provider = providers(lm).firstOrNull() ?: return null
+        return withTimeoutOrNull(12_000) {
+            suspendCancellableCoroutine { cont ->
+                val cancel = androidx.core.os.CancellationSignal()
+                cont.invokeOnCancellation { cancel.cancel() }
+                try {
+                    LocationManagerCompat.getCurrentLocation(lm, provider, cancel, ContextCompat.getMainExecutor(context)) {
+                        if (cont.isActive) cont.resume(it)
+                    }
+                } catch (e: SecurityException) {
+                    if (cont.isActive) cont.resume(null)
+                } catch (e: IllegalArgumentException) {
+                    if (cont.isActive) cont.resume(null)
+                }
+            }
+        }
+    }
+
     /** "أول الشيخ زايد، الشيخ زايد" style: district then city, in Arabic; needs the network. */
     @Suppress("DEPRECATION")
     suspend fun placeName(context: Context, lat: Double, lng: Double): String = withContext(Dispatchers.IO) {
