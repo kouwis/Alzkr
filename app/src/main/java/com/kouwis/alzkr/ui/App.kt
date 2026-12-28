@@ -59,6 +59,12 @@ sealed interface Screen {
     data class WidgetDesign(val kind: String) : Screen
     data object MushafSettings : Screen
     data class PrayerAlert(val prayer: String) : Screen
+    /** «الحديث الشريف»: a category of the encyclopedia (its sub-categories, or with [all] its hadiths) */
+    data class HadithCat(val id: Int, val all: Boolean = false) : Screen
+    /** a hadith; opened from category [cat], its neighbours there are a swipe away */
+    data class Hadith(val id: Int, val cat: Int = 0) : Screen
+    data object HadithSearch : Screen
+    data object HadithSaved : Screen
 }
 
 class Nav {
@@ -108,11 +114,11 @@ fun AlzkrApp(open: String? = null, onOpened: () -> Unit = {}) {
         // open on the section the user was last in
         val firstPrefs by produceState<AppPrefs?>(null) { value = prefs.flow.first() }
         var opened by remember { androidx.compose.runtime.mutableStateOf(false) }
-        // which section's home is showing (0 القرآن, 1 الأذكار); kept here so it survives a trip into the mushaf
+        // which section's home is showing (0 القرآن, 1 الأذكار, 2 الحديث); kept here so it survives a trip into the mushaf
         var section by remember { androidx.compose.runtime.mutableIntStateOf(0) }
         LaunchedEffect(firstPrefs) {
             val f = firstPrefs ?: return@LaunchedEffect
-            if (!opened) { opened = true; section = if (f.section == "adhkar") 1 else 0 }
+            if (!opened) { opened = true; section = when (f.section) { "adhkar" -> 1; "hadith" -> 2; else -> 0 } }
         }
 
         Box(Modifier.fillMaxSize().background(c.bg)) {
@@ -192,6 +198,10 @@ fun AlzkrApp(open: String? = null, onOpened: () -> Unit = {}) {
                     is Screen.WidgetDesign -> WidgetDesignScreen(nav, screen.kind)
                     Screen.MushafSettings -> MushafSettingsScreen(state, prefs, nav)
                     is Screen.PrayerAlert -> PrayerAlertScreen(state, prefs, nav, screen.prayer)
+                    is Screen.HadithCat -> HadithCategoryScreen(nav, screen.id, screen.all)
+                    is Screen.Hadith -> HadithReaderScreen(nav, screen.id, screen.cat)
+                    Screen.HadithSearch -> HadithSearchScreen(nav)
+                    Screen.HadithSaved -> HadithSavedScreen(nav)
                 } }
             }
         }

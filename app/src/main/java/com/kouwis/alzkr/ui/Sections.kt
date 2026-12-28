@@ -44,7 +44,7 @@ val SectionBarSpace = 84.dp
 
 private val ITEM_W = 96.dp
 
-/** The two homes line up: same header height and same top-card height, so switching
+/** The homes line up: same header height and same top-card height, so switching
  *  section leaves the card exactly where it was. */
 val HomeHeaderHeight = 76.dp
 val HomeCardHeight = 384.dp
@@ -56,7 +56,7 @@ val HomeCardHeight = 384.dp
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SectionsHost(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, section: Int, onSection: (Int) -> Unit) {
-    val pager = rememberPagerState(initialPage = section) { 2 }
+    val pager = rememberPagerState(initialPage = section) { 3 }
     val scope = rememberCoroutineScope()
     val go: (Int) -> Unit = { i ->
         scope.launch { pager.animateScrollToPage(i, animationSpec = tween(520, easing = FastOutSlowInEasing)) }
@@ -64,7 +64,7 @@ fun SectionsHost(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, section:
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { p ->
             onSection(p)
-            store.setSection(if (p == 1) "adhkar" else "quran")
+            store.setSection(when (p) { 1 -> "adhkar"; 2 -> "hadith"; else -> "quran" })
         }
     }
 
@@ -79,7 +79,8 @@ fun SectionsHost(q: QuranData, prefs: AppPrefs, store: Prefs, nav: Nav, section:
         ) { page ->
             when (page) {
                 0 -> HomeScreen(q, prefs, store, nav) { dir -> if (dir > 0) go(1) }
-                else -> AdhkarHomeScreen(q, prefs, store, nav) { dir -> if (dir < 0) go(0) }
+                1 -> AdhkarHomeScreen(q, prefs, store, nav) { dir -> if (dir < 0) go(0) else go(2) }
+                else -> HadithHomeScreen(nav) { dir -> if (dir < 0) go(1) }
             }
         }
         SectionBar(
@@ -117,7 +118,7 @@ private fun SectionBar(position: Float, modifier: Modifier, onPick: (Int) -> Uni
                 .background(pillColor),
         )
         Row {
-            listOf(t("القرآن"), t("الأذكار")).forEachIndexed { i, label ->
+            listOf(t("القرآن"), t("الأذكار"), t("الحديث")).forEachIndexed { i, label ->
                 val near = 1f - abs(position - i).coerceIn(0f, 1f) // 1 when the pill is on it
                 Box(
                     Modifier

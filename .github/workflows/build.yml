@@ -28,12 +28,29 @@ jobs:
           path: .data-cache
           key: quran-data-v4
 
+      # the hadiths of موسوعة الأحاديث النبوية (HadeethEnc.com): asked once, kept as soon as they are
+      # in (even if a later step fails), and taken from here after that
+      - name: Restore downloaded hadiths
+        id: hadith-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .hadith-cache
+          key: hadith-ar-v1
+
       - name: Build bundled Quran data
         run: |
           pip install fonttools
           python3 scripts/build_data.py
           python3 scripts/build_adhkar.py
+          python3 scripts/build_hadith.py
           python3 -I scripts/build_meanings.py scripts/data-src/siraj-meanings.json.gz app/src/main/assets/data/meanings.json
+
+      - name: Keep downloaded hadiths
+        if: always() && steps.hadith-cache.outputs.cache-hit != 'true' && hashFiles('.hadith-cache/categories.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .hadith-cache
+          key: hadith-ar-v1
 
       - name: Bundled adhan sounds
         env:

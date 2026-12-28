@@ -9,3 +9,5 @@ app/src/main/assets/qcf/
 app/src/main/assets/fonts/
 __pycache__/
 app/src/main/assets/audio/
+.hadith-cache/
+app/src/main/assets/hadith/

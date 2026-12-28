@@ -28,7 +28,7 @@ data class AppPrefs(
     val wardDone: Int = 0,
     val verseMode: Boolean = false,
     val tajweedOn: Boolean = false,
-    /** which section the app opens on: "quran" or "adhkar" */
+    /** which section the app opens on: "quran", "adhkar" or "hadith" */
     val section: String = "quran",
     /** the last places read, newest first: (page, "s:a") — at most 3. Reading on page by page
      *  moves the same place along; jumping somewhere else starts a new one (even in the same surah). */
