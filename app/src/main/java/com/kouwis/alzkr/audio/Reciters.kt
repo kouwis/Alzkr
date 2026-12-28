@@ -5,41 +5,47 @@ import com.kouwis.alzkr.data.t
 
 /**
  * The reciters, each a folder of verse-by-verse recordings on everyayah.com
- * (https://everyayah.com/data/<folder>/SSSAAA.mp3; every folder was checked to answer).
+ * (https://everyayah.com/data/<folder>/SSSAAA.mp3), and where else the same voice is (all checked
+ * by scripts/check_reciters.py): [mirror] the same folder on quranicaudio.com's mirror, [qdc] the
+ * folder on quran.com's (verses.quran.com/<qdc>/SSSAAA.mp3), [alt] his other folder on everyayah.com
+ * (a lower bit rate). A verse is tried from each in turn (QuranAudio.urls).
  */
-data class Reciter(val id: String, val arName: String, val arStyle: String, val folder: String) {
+data class Reciter(
+    val id: String, val arName: String, val arStyle: String, val folder: String,
+    val alt: String? = null, val qdc: String? = null, val mirror: Boolean = true,
+) {
     val name: String get() = t(arName)
     val style: String get() = t(arStyle)
 }
 
 object Reciters {
     val all = listOf(
-        Reciter("basit_murattal", "عبد الباسط عبد الصمد", "مرتل", "Abdul_Basit_Murattal_192kbps"),
-        Reciter("basit_mujawwad", "عبد الباسط عبد الصمد", "مجود", "Abdul_Basit_Mujawwad_128kbps"),
-        Reciter("husary", "محمود خليل الحصري", "مرتل", "Husary_128kbps"),
+        Reciter("basit_murattal", "عبد الباسط عبد الصمد", "مرتل", "Abdul_Basit_Murattal_192kbps", alt = "Abdul_Basit_Murattal_64kbps", qdc = "AbdulBaset/Murattal/mp3"),
+        Reciter("basit_mujawwad", "عبد الباسط عبد الصمد", "مجود", "Abdul_Basit_Mujawwad_128kbps", qdc = "AbdulBaset/Mujawwad/mp3"),
+        Reciter("husary", "محمود خليل الحصري", "مرتل", "Husary_128kbps", alt = "Husary_64kbps"),
         Reciter("husary_muallim", "محمود خليل الحصري", "المصحف المعلم", "Husary_Muallim_128kbps"),
-        Reciter("husary_mujawwad", "محمود خليل الحصري", "مجود", "Husary_128kbps_Mujawwad"),
-        Reciter("minshawi", "محمد صديق المنشاوي", "مرتل", "Minshawy_Murattal_128kbps"),
-        Reciter("minshawi_mujawwad", "محمد صديق المنشاوي", "مجود", "Minshawy_Mujawwad_192kbps"),
-        Reciter("banna", "محمود علي البنا", "مرتل", "Mahmoud_Ali_Al_Banna_32kbps"),
-        Reciter("tablawi", "محمد محمود الطبلاوي", "مرتل", "Mohammad_al_Tablaway_128kbps"),
-        Reciter("mustafa_ismail", "مصطفى إسماعيل", "مجود", "Mustafa_Ismail_48kbps"),
-        Reciter("alafasy", "مشاري راشد العفاسي", "مرتل", "Alafasy_128kbps"),
-        Reciter("ajamy", "أحمد بن علي العجمي", "مرتل", "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net"),
-        Reciter("sudais", "عبد الرحمن السديس", "مرتل", "Abdurrahmaan_As-Sudais_192kbps"),
-        Reciter("shuraim", "سعود الشريم", "مرتل", "Saood_ash-Shuraym_128kbps"),
-        Reciter("maher", "ماهر المعيقلي", "مرتل", "MaherAlMuaiqly128kbps"),
+        Reciter("husary_mujawwad", "محمود خليل الحصري", "مجود", "Husary_128kbps_Mujawwad", alt = "Husary_Mujawwad_64kbps"),
+        Reciter("minshawi", "محمد صديق المنشاوي", "مرتل", "Minshawy_Murattal_128kbps", qdc = "Minshawi/Murattal/mp3"),
+        Reciter("minshawi_mujawwad", "محمد صديق المنشاوي", "مجود", "Minshawy_Mujawwad_192kbps", alt = "Minshawy_Mujawwad_64kbps", qdc = "Minshawi/Mujawwad/mp3"),
+        Reciter("banna", "محمود علي البنا", "مرتل", "Mahmoud_Ali_Al_Banna_32kbps", alt = "mahmoud_ali_al_banna_32kbps", mirror = false),
+        Reciter("tablawi", "محمد محمود الطبلاوي", "مرتل", "Mohammad_al_Tablaway_128kbps", alt = "Mohammad_al_Tablaway_64kbps"),
+        Reciter("mustafa_ismail", "مصطفى إسماعيل", "مجود", "Mustafa_Ismail_48kbps", mirror = false),
+        Reciter("alafasy", "مشاري راشد العفاسي", "مرتل", "Alafasy_128kbps", alt = "Alafasy_64kbps", qdc = "Alafasy/mp3"),
+        Reciter("ajamy", "أحمد بن علي العجمي", "مرتل", "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net", alt = "Ahmed_ibn_Ali_al-Ajamy_64kbps_QuranExplorer.Com", mirror = false),
+        Reciter("sudais", "عبد الرحمن السديس", "مرتل", "Abdurrahmaan_As-Sudais_192kbps", alt = "Abdurrahmaan_As-Sudais_64kbps", qdc = "Sudais/mp3"),
+        Reciter("shuraim", "سعود الشريم", "مرتل", "Saood_ash-Shuraym_128kbps", alt = "Saood_ash-Shuraym_64kbps", qdc = "Shuraym/mp3"),
+        Reciter("maher", "ماهر المعيقلي", "مرتل", "MaherAlMuaiqly128kbps", alt = "Maher_AlMuaiqly_64kbps", mirror = false),
         Reciter("dosari", "ياسر الدوسري", "مرتل", "Yasser_Ad-Dussary_128kbps"),
-        Reciter("qatami", "ناصر القطامي", "مرتل", "Nasser_Alqatami_128kbps"),
-        Reciter("shatri", "أبو بكر الشاطري", "مرتل", "Abu_Bakr_Ash-Shaatree_128kbps"),
-        Reciter("hudhaify", "علي الحذيفي", "مرتل", "Hudhaify_128kbps"),
-        Reciter("ayyub", "محمد أيوب", "مرتل", "Muhammad_Ayyoub_128kbps"),
-        Reciter("jibreel", "محمد جبريل", "مرتل", "Muhammad_Jibreel_128kbps"),
-        Reciter("ali_jaber", "علي جابر", "مرتل", "Ali_Jaber_64kbps"),
+        Reciter("qatami", "ناصر القطامي", "مرتل", "Nasser_Alqatami_128kbps", mirror = false),
+        Reciter("shatri", "أبو بكر الشاطري", "مرتل", "Abu_Bakr_Ash-Shaatree_128kbps", alt = "Abu_Bakr_Ash-Shaatree_64kbps", qdc = "Shatri/mp3"),
+        Reciter("hudhaify", "علي الحذيفي", "مرتل", "Hudhaify_128kbps", alt = "Hudhaify_64kbps"),
+        Reciter("ayyub", "محمد أيوب", "مرتل", "Muhammad_Ayyoub_128kbps", alt = "Muhammad_Ayyoub_64kbps"),
+        Reciter("jibreel", "محمد جبريل", "مرتل", "Muhammad_Jibreel_128kbps", alt = "Muhammad_Jibreel_64kbps"),
+        Reciter("ali_jaber", "علي جابر", "مرتل", "Ali_Jaber_64kbps", mirror = false),
         Reciter("ghamdi", "سعد الغامدي", "مرتل", "Ghamadi_40kbps"),
-        Reciter("basfar", "عبد الله بصفر", "مرتل", "Abdullah_Basfar_192kbps"),
-        Reciter("rifai", "هاني الرفاعي", "مرتل", "Hani_Rifai_192kbps"),
-        Reciter("fares", "فارس عباد", "مرتل", "Fares_Abbad_64kbps"),
+        Reciter("basfar", "عبد الله بصفر", "مرتل", "Abdullah_Basfar_192kbps", alt = "Abdullah_Basfar_64kbps"),
+        Reciter("rifai", "هاني الرفاعي", "مرتل", "Hani_Rifai_192kbps", alt = "Hani_Rifai_64kbps", qdc = "Rifai/mp3"),
+        Reciter("fares", "فارس عباد", "مرتل", "Fares_Abbad_64kbps", mirror = false),
     )
 
     fun byId(id: String?) = all.firstOrNull { it.id == id } ?: all.first()

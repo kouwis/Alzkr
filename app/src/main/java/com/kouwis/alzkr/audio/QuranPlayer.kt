@@ -123,16 +123,23 @@ object QuranAudio {
     fun kept(context: Context, r: Reciter, s: Int, a: Int) = file(context, r, s, a).let { it.exists() && it.length() > 0 }
 
     /**
-     * Where a verse is: everyayah.com, then the same recordings on quranicaudio.com's mirror (when the
-     * first does not answer, or is slow or blocked where the reader is).
+     * Where a verse is, in the order tried: everyayah.com; the same folder on quranicaudio.com's mirror;
+     * the same voice on quran.com's; his other (lighter) folder on everyayah.com. One that does not answer
+     * where the reader is (a CDN's edge that has lost a file, a block) is passed for the next.
      */
     fun urls(r: Reciter, s: Int, a: Int): List<String> {
         val name = "%03d%03d.mp3".format(s, a)
-        return listOf(
-            "https://everyayah.com/data/${r.folder}/$name",
-            "https://mirrors.quranicaudio.com/everyayah/${r.folder}/$name",
-        )
+        return buildList {
+            add("https://everyayah.com/data/${r.folder}/$name")
+            if (r.mirror) add("https://mirrors.quranicaudio.com/everyayah/${r.folder}/$name")
+            r.qdc?.let { add("https://verses.quran.com/$it/$name") }
+            r.alt?.let { add("https://everyayah.com/data/$it/$name") }
+        }
     }
+
+    /** what each source answered the last time a verse could not be had («404·404·403»), to show */
+    private val answers = java.util.concurrent.ConcurrentHashMap<String, String>()
+    fun why(r: Reciter, s: Int, a: Int): String = answers["${r.folder}/$s:$a"].orEmpty()
 
     private val locks = java.util.concurrent.ConcurrentHashMap<String, Any>()
     /** verses no source has for a reciter («folder/s:a»), found while fetching */
@@ -152,19 +159,30 @@ object QuranAudio {
         synchronized(lock) {
             if (f.exists() && f.length() > 0) return f
             if (!Reciters.has(r, s)) return null
+            val key = "${r.folder}/$s:$a"
+            val codes = ArrayList<String>()
             var missingEverywhere = true
-            for (u in urls(r, s, a)) {
-                var attempt = 0
-                while (attempt < 3) {
-                    val got = download(u, f)
-                    if (got == Got.Yes) return f
-                    if (got == Got.Missing) break // not on this source: the next one
-                    missingEverywhere = false
-                    attempt++
-                    if (attempt < 3) Thread.sleep(700L * attempt)
+            // every source; and if every one said «not here», all of them once more a moment later
+            // (a CDN may say so for a while), before the verse is taken as missing in this voice
+            for (round in 0..1) {
+                codes.clear()
+                for (u in urls(r, s, a)) {
+                    var attempt = 0
+                    val tries = if (round == 0) 3 else 1
+                    while (attempt < tries) {
+                        val (got, code) = download(u, f)
+                        if (got == Got.Yes) { answers.remove(key); return f }
+                        if (got == Got.Missing) { codes += code; break } // not on this source: the next one
+                        missingEverywhere = false
+                        attempt++
+                        if (attempt < tries) Thread.sleep(800L * attempt) else codes += code
+                    }
                 }
+                if (!missingEverywhere) break
+                if (round == 0) Thread.sleep(1500)
             }
-            if (missingEverywhere) absent += "${r.folder}/$s:$a"
+            answers[key] = codes.joinToString("·")
+            if (missingEverywhere) absent += key
             return null
         }
     }
@@ -176,21 +194,25 @@ object QuranAudio {
      * goes on from (when the server allows it), and becomes [f] only whole and only if it is an MP3.
      * No limit on the whole time (a long verse on a slow line takes what it takes), only on a stall.
      */
-    private fun download(u: String, f: File): Got {
+    private fun download(u: String, f: File): Pair<Got, String> {
         f.parentFile?.mkdirs()
         val part = File(f.path + ".part")
-        val c = runCatching { URL(u).openConnection() as HttpURLConnection }.getOrNull() ?: return Got.No
-        return try {
+        val c = runCatching { URL(u).openConnection() as HttpURLConnection }.getOrNull() ?: return Got.No to "url"
+        var code = 0
+        val got = try {
             c.connectTimeout = 12_000; c.readTimeout = 20_000
             c.instanceFollowRedirects = true
             c.setRequestProperty("Accept-Encoding", "identity")
             c.setRequestProperty("User-Agent", "Alzkr (Android)")
             val have = if (part.exists()) part.length() else 0L
             if (have > 0) c.setRequestProperty("Range", "bytes=$have-")
-            val code = c.responseCode
-            if (code == 404 || code == 403 || code == 410) return Got.Missing
+            code = c.responseCode
+            // a ".part" the server will not go on from (already whole, or another file): started again
+            if (code == 416) { part.delete(); return Got.No to "416" }
+            if (code == 404 || code == 403 || code == 410) return Got.Missing to code.toString()
             val resume = code == 206 && have > 0
-            if (code != 200 && !resume) return Got.No
+            if (code == 206 && have == 0L) { /* a whole file sent as one range: kept as it is */ }
+            else if (code != 200 && !resume) return Got.No to code.toString()
             val total = if (resume) have + c.contentLengthLong.coerceAtLeast(0) else c.contentLengthLong
             c.inputStream.use { inp ->
                 java.io.FileOutputStream(part, resume).use { out ->
@@ -205,15 +227,18 @@ object QuranAudio {
             when {
                 part.length() == 0L -> { part.delete(); Got.No }
                 total > 0 && part.length() != total -> Got.No // cut off: the next try goes on from here
-                !isMp3(part) -> { part.delete(); Got.Missing } // an error page, not a recording
+                !isMp3(part) -> { part.delete(); code = -2; Got.No } // a web page sent in its place (a block, an error)
                 !part.renameTo(f) -> { part.delete(); Got.No }
                 else -> Got.Yes
             }
         } catch (e: Exception) {
+            if (code == 0) code = -1
             Got.No
         } finally {
             c.disconnect()
         }
+        // what the source answered, for the message: its code, «page» for a web page, «net» for no answer
+        return got to when (code) { -1, 0 -> "net"; -2 -> "page"; else -> code.toString() }
     }
 
     /**
@@ -375,12 +400,15 @@ class QuranPlayerService : Service() {
             // a gap in this reciter's recordings: said, and on to the next verse
             if (!ready && f == null && QuranAudio.isMissing(reciter, vs, va)) {
                 val surah = com.kouwis.alzkr.data.Quran.peek()?.surahName(vs) ?: ""
-                QuranAudio.error.value = t("الآية {0} من {1} غير متوفرة بصوت {2}، فتُتجاوز", ArabicText.num(va), surah, reciter.name)
+                QuranAudio.error.value = t("الآية {0} من {1} غير متوفرة بصوت {2}، فتُتجاوز", ArabicText.num(va), surah, reciter.name) +
+                    QuranAudio.why(reciter, vs, va).let { if (it.isEmpty()) "" else " ($it)" }
                 return true
             }
             if (!ready) {
                 f?.delete()
-                QuranAudio.error.value = t("تعذّر تحميل التلاوة، تأكد من الاتصال بالإنترنت")
+                // what the sources answered, so a failure on one phone can be told apart from another
+                QuranAudio.error.value = t("تعذّر تحميل التلاوة، تأكد من الاتصال بالإنترنت") +
+                    QuranAudio.why(reciter, vs, va).let { if (it.isEmpty()) if (f != null) " (play)" else "" else " ($it)" }
                 finish()
                 return false
             }

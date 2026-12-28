@@ -9,7 +9,18 @@ import re, sys, json, subprocess, urllib.request, concurrent.futures as cf
 
 KT = "app/src/main/java/com/kouwis/alzkr/audio/Reciters.kt"
 src = open(KT, encoding="utf-8").read()
-reciters = re.findall(r'Reciter\("([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)"\)', src)
+reciters, chains = [], {}
+for m in re.finditer(r'Reciter\("([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)"([^)]*)\)', src):
+    rid, name, style, folder, rest = m.groups()
+    reciters.append((rid, name, style, folder))
+    alt = re.search(r'alt = "([^"]+)"', rest); qdc = re.search(r'qdc = "([^"]+)"', rest)
+    chain = [("everyayah", f"https://everyayah.com/data/{folder}/{{n}}")]
+    if "mirror = false" not in rest: chain.append(("mirror", f"https://mirrors.quranicaudio.com/everyayah/{folder}/{{n}}"))
+    if qdc: chain.append(("quran.com", f"https://verses.quran.com/{qdc.group(1)}/{{n}}"))
+    if alt: chain.append((f"alt {alt.group(1)}", f"https://everyayah.com/data/{alt.group(1)}/{{n}}"))
+    chains[rid] = chain
+# verses known to be missing in a voice everywhere (checked verse by verse, Dec 2026)
+KNOWN_GAPS = {("mustafa_ismail", "074056.mp3"), ("hudhaify", "002167.mp3")}
 ayahs = [int(x) for x in re.search(r"intArrayOf\(([^)]*)\)", src).group(1).replace("\n", " ").split(",") if x.strip()]
 assert len(ayahs) == 114 and sum(ayahs) == 6236, (len(ayahs), sum(ayahs))
 
@@ -49,9 +60,9 @@ bad_main = []
 with cf.ThreadPoolExecutor(48) as ex:
     for rid, name, style, folder in reciters:
         line = [f"{rid:18s} {folder}"]
-        mine = [n for n in names if rid not in partial or int(n[:3]) in partial[rid]]
-        for sname, pat in SOURCES:
-            res = list(ex.map(lambda n: (n, head(pat.format(f=folder, n=n))), mine))
+        mine = [n for n in names if (rid not in partial or int(n[:3]) in partial[rid]) and (rid, n) not in KNOWN_GAPS]
+        for sname, pat in chains[rid]:
+            res = list(ex.map(lambda n: (n, head(pat.format(n=n))), mine))
             fails = [(n, st) for n, (st, ok) in res if not ok]
             line.append(f"{sname}: {len(mine) - len(fails)}/{len(mine)}" + (f" missing e.g. {fails[:4]}" if fails else ""))
             if sname == "everyayah" and fails:
