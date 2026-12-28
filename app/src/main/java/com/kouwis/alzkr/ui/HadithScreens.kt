@@ -377,8 +377,7 @@ private fun HadithPage(book: HadithBook, item: HadithItem) {
                 .padding(horizontal = 18.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val intro = d?.i.orEmpty()
-            if (intro.isNotBlank()) Text(intro, color = c.muted, fontSize = 14.sp, lineHeight = 25.sp)
+            // the full text already opens with its narrator («عن أبي موسى … قال:»), so [HadithDetail.i] is not shown again
             Text(d?.h?.ifBlank { null } ?: item.t, color = c.text, fontSize = 21.sp, lineHeight = 38.sp, fontFamily = AppFonts.naskhBold)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(item.a, color = c.muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
