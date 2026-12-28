@@ -217,3 +217,46 @@
 {0} تلميحات	{0} hints	{0} indices	{0} ipucu	{0} Hinweise	{0} pistas	{0} petunjuk	{0} petunjuk
 {0} أخطاء	{0} mistakes	{0} erreurs	{0} hata	{0} Fehler	{0} errores	{0} kesalahan	{0} kesilapan
 اختبار جديد	New test	Nouveau test	Yeni sınav	Neuer Test	Nueva prueba	Ujian baru	Ujian baharu
+حوالي {0} جيجا	About {0} GB	Environ {0} Go	Yaklaşık {0} GB	Etwa {0} GB	Unos {0} GB	Sekitar {0} GB	Kira-kira {0} GB
+حوالي {0} ميجا	About {0} MB	Environ {0} Mo	Yaklaşık {0} MB	Etwa {0} MB	Unos {0} MB	Sekitar {0} MB	Kira-kira {0} MB
+{0} جيجا	{0} GB	{0} Go	{0} GB	{0} GB	{0} GB	{0} GB	{0} GB
+{0} ميجا	{0} MB	{0} Mo	{0} MB	{0} MB	{0} MB	{0} MB	{0} MB
+تحميل التلاوة	Download recitation	Télécharger la récitation	Tilaveti indir	Rezitation herunterladen	Descargar la recitación	Unduh bacaan	Muat turun bacaan
+متوقف مؤقتًا · {0} من {1} آية	Paused · {0} of {1} verses	En pause · {0} sur {1} versets	Duraklatıldı · {0}/{1} ayet	Pausiert · {0} von {1} Versen	En pausa · {0} de {1} aleyas	Dijeda · {0} dari {1} ayat	Dijeda · {0} daripada {1} ayat
+في انتظار الاتصال بالإنترنت	Waiting for the internet	En attente d’internet	İnternet bekleniyor	Warte auf Internet	Esperando conexión a internet	Menunggu internet	Menunggu internet
+{0} من {1} آية · {2}٪	{0} of {1} verses · {2}%	{0} sur {1} versets · {2} %	{0}/{1} ayet · %{2}	{0} von {1} Versen · {2} %	{0} de {1} aleyas · {2} %	{0} dari {1} ayat · {2}%	{0} daripada {1} ayat · {2}%
+تحميل {0} · {1}	Downloading {0} · {1}	Téléchargement {0} · {1}	{0} indiriliyor · {1}	{0} wird geladen · {1}	Descargando {0} · {1}	Mengunduh {0} · {1}	Memuat turun {0} · {1}
+تعذّر تحميل {0} آية، أعد التحميل لإكمالها	{0} verses could not be downloaded; download again to complete	{0} versets n’ont pas pu être téléchargés ; relancez pour compléter	{0} ayet indirilemedi; tamamlamak için yeniden indirin	{0} Verse konnten nicht geladen werden; erneut laden zum Vervollständigen	No se pudieron descargar {0} aleyas; descarga de nuevo para completar	{0} ayat gagal diunduh; unduh lagi untuk melengkapi	{0} ayat gagal dimuat turun; muat turun semula untuk melengkapkan
+تُسمع الآن بدون إنترنت	Now plays without internet	Écoute désormais sans internet	Artık internetsiz dinlenebilir	Jetzt ohne Internet hörbar	Ahora se escucha sin internet	Kini bisa didengar tanpa internet	Kini boleh didengar tanpa internet
+اكتمل تحميل {0} · {1}	{0} downloaded · {1}	{0} téléchargé · {1}	{0} indirildi · {1}	{0} geladen · {1}	{0} descargado · {1}	{0} selesai diunduh · {1}	{0} selesai dimuat turun · {1}
+تحميل للاستماع بدون إنترنت	Download to listen offline	Télécharger pour écouter hors ligne	Çevrimdışı dinlemek için indir	Zum Offline-Hören laden	Descargar para escuchar sin conexión	Unduh untuk didengar offline	Muat turun untuk didengar luar talian
+جارٍ تحميل {0} · {1}٪	Downloading {0} · {1}%	Téléchargement de {0} · {1} %	{0} indiriliyor · %{1}	{0} wird geladen · {1} %	Descargando {0} · {1} %	Mengunduh {0} · {1}%	Memuat turun {0} · {1}%
+لم يُحمّل منه شيء بعد	Nothing downloaded yet	Rien de téléchargé pour l’instant	Henüz bir şey indirilmedi	Noch nichts geladen	Aún no hay nada descargado	Belum ada yang diunduh	Belum ada yang dimuat turun
+محمّل منه: القرآن كاملًا	Downloaded: the whole Quran	Téléchargé : tout le Coran	İndirilen: Kur’an’ın tamamı	Geladen: der ganze Koran	Descargado: el Corán completo	Terunduh: seluruh Al-Qur’an	Dimuat turun: seluruh Al-Quran
+محمّل منه: {0}	Downloaded: {0}	Téléchargé : {0}	İndirilen: {0}	Geladen: {0}	Descargado: {0}	Terunduh: {0}	Dimuat turun: {0}
+محمّل منه {0}٪ من القرآن	{0}% of the Quran downloaded	{0} % du Coran téléchargé	Kur’an’ın %{0}’ı indirildi	{0} % des Korans geladen	{0} % del Corán descargado	{0}% Al-Qur’an terunduh	{0}% Al-Quran dimuat turun
+الصفحة {0}	Page {0}	Page {0}	Sayfa {0}	Seite {0}	Página {0}	Halaman {0}	Halaman {0}
+القرآن كاملًا	The whole Quran	Tout le Coran	Kur’an’ın tamamı	Der ganze Koran	El Corán completo	Seluruh Al-Qur’an	Seluruh Al-Quran
+تُسمع بعد ذلك بدون إنترنت	Then plays without internet	Puis s’écoute sans internet	Sonra internetsiz dinlenir	Danach ohne Internet hörbar	Luego se escucha sin internet	Lalu bisa didengar tanpa internet	Kemudian boleh didengar tanpa internet
+ماذا تحمّل؟	What to download?	Que télécharger ?	Ne indirilsin?	Was laden?	¿Qué descargar?	Unduh apa?	Muat turun apa?
+محمّل {0}٪	{0}% downloaded	{0} % téléchargé	%{0} indirildi	{0} % geladen	{0} % descargado	{0}% terunduh	{0}% dimuat turun
+يكمل التحميل في الخلفية، ويظهر في الإشعارات	The download goes on in the background, shown in notifications	Le téléchargement continue en arrière-plan, dans les notifications	İndirme arka planda sürer, bildirimlerde görünür	Der Download läuft im Hintergrund weiter, in den Benachrichtigungen	La descarga sigue en segundo plano, en las notificaciones	Unduhan berlanjut di latar belakang, terlihat di notifikasi	Muat turun diteruskan di latar, kelihatan dalam pemberitahuan
+محمّل بالكامل	Fully downloaded	Entièrement téléchargé	Tamamen indirildi	Vollständig geladen	Descargado por completo	Terunduh lengkap	Dimuat turun sepenuhnya
+تحميل	Download	Télécharger	İndir	Laden	Descargar	Unduh	Muat turun
+المساحة المتاحة: {0}	Free space: {0}	Espace libre : {0}	Boş alan: {0}	Freier Speicher: {0}	Espacio libre: {0}	Ruang tersedia: {0}	Ruang tersedia: {0}
+إغلاق (يكمل في الخلفية)	Close (goes on in the background)	Fermer (continue en arrière-plan)	Kapat (arka planda sürer)	Schließen (läuft im Hintergrund weiter)	Cerrar (sigue en segundo plano)	Tutup (berlanjut di latar belakang)	Tutup (diteruskan di latar)
+اكتمل تحميل {0}	{0} downloaded	{0} téléchargé	{0} indirildi	{0} geladen	{0} descargado	{0} selesai diunduh	{0} selesai dimuat turun
+متوقف: {0}	Paused: {0}	En pause : {0}	Duraklatıldı: {0}	Pausiert: {0}	En pausa: {0}	Dijeda: {0}	Dijeda: {0}
+في انتظار الإنترنت: {0}	Waiting for internet: {0}	En attente d’internet : {0}	İnternet bekleniyor: {0}	Warte auf Internet: {0}	Esperando internet: {0}	Menunggu internet: {0}	Menunggu internet: {0}
+جارٍ تحميل {0}	Downloading {0}	Téléchargement de {0}	{0} indiriliyor	{0} wird geladen	Descargando {0}	Mengunduh {0}	Memuat turun {0}
+{0} من {1} آية · {2}	{0} of {1} verses · {2}	{0} sur {1} versets · {2}	{0}/{1} ayet · {2}	{0} von {1} Versen · {2}	{0} de {1} aleyas · {2}	{0} dari {1} ayat · {2}	{0} daripada {1} ayat · {2}
+التلاوات المحمّلة	Downloaded recitations	Récitations téléchargées	İndirilen tilavetler	Geladene Rezitationen	Recitaciones descargadas	Bacaan yang diunduh	Bacaan yang dimuat turun
+المساحة المستخدمة: {0}	Space used: {0}	Espace utilisé : {0}	Kullanılan alan: {0}	Belegter Speicher: {0}	Espacio usado: {0}	Ruang terpakai: {0}	Ruang digunakan: {0}
+لا توجد تلاوات محمّلة. حمّلها من «الاستماع» في المصحف، ثم «تحميل للاستماع بدون إنترنت».	No recitations downloaded. Download them from «Listen» in the mushaf, then «Download to listen offline».	Aucune récitation téléchargée. Téléchargez-les depuis « Écouter » dans le mushaf, puis « Télécharger pour écouter hors ligne ».	İndirilmiş tilavet yok. Mushafta «Dinle»den, sonra «Çevrimdışı dinlemek için indir»den indirin.	Keine Rezitationen geladen. Lade sie im Mushaf über «Anhören», dann «Zum Offline-Hören laden».	No hay recitaciones descargadas. Descárgalas desde «Escuchar» en el mushaf y luego «Descargar para escuchar sin conexión».	Belum ada bacaan terunduh. Unduh dari «Dengarkan» di mushaf, lalu «Unduh untuk didengar offline».	Tiada bacaan dimuat turun. Muat turun dari «Dengar» dalam mushaf, kemudian «Muat turun untuk didengar luar talian».
+{0} من {1} آية	{0} of {1} verses	{0} sur {1} versets	{0}/{1} ayet	{0} von {1} Versen	{0} de {1} aleyas	{0} dari {1} ayat	{0} daripada {1} ayat
+حذف كل التلاوات المحمّلة	Delete all downloaded recitations	Supprimer toutes les récitations téléchargées	İndirilen tüm tilavetleri sil	Alle geladenen Rezitationen löschen	Eliminar todas las recitaciones descargadas	Hapus semua bacaan terunduh	Padam semua bacaan yang dimuat turun
+حذف تلاوة {0}؟	Delete {0}’s recitation?	Supprimer la récitation de {0} ?	{0} tilaveti silinsin mi?	Rezitation von {0} löschen?	¿Eliminar la recitación de {0}?	Hapus bacaan {0}?	Padam bacaan {0}?
+تُحذف من الهاتف، وتحتاج الإنترنت لسماعها مرة أخرى.	It is removed from the phone; you will need the internet to hear it again.	Elle est supprimée du téléphone ; il faudra internet pour la réécouter.	Telefondan silinir; tekrar dinlemek için internet gerekir.	Sie wird vom Telefon gelöscht; zum erneuten Hören braucht es Internet.	Se elimina del teléfono; necesitarás internet para volver a escucharla.	Dihapus dari ponsel; perlu internet untuk mendengarnya lagi.	Dipadam dari telefon; perlu internet untuk mendengarnya semula.
+حذف كل التلاوات المحمّلة؟	Delete all downloaded recitations?	Supprimer toutes les récitations téléchargées ?	İndirilen tüm tilavetler silinsin mi?	Alle geladenen Rezitationen löschen?	¿Eliminar todas las recitaciones descargadas?	Hapus semua bacaan terunduh?	Padam semua bacaan yang dimuat turun?
+التلاوة	Recitation	Récitation	Tilavet	Rezitation	Recitación	Bacaan	Bacaan
+للاستماع بدون إنترنت، وحذفها	To listen offline, and to delete them	Pour écouter hors ligne, et les supprimer	Çevrimdışı dinlemek ve silmek için	Zum Offline-Hören und Löschen	Para escuchar sin conexión y eliminarlas	Untuk didengar offline, dan menghapusnya	Untuk didengar luar talian, dan memadamnya

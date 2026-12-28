@@ -54,6 +54,8 @@ sealed interface Screen {
     data object DateSettings : Screen
     data object Widgets : Screen
     data object LockScreen : Screen
+    /** «التلاوات المحمّلة» */
+    data object Recitations : Screen
     data class WidgetDesign(val kind: String) : Screen
     data object MushafSettings : Screen
     data class PrayerAlert(val prayer: String) : Screen
@@ -186,6 +188,7 @@ fun AlzkrApp(open: String? = null, onOpened: () -> Unit = {}) {
                     Screen.DateSettings -> DateSettingsScreen(state, prefs, nav)
                     Screen.Widgets -> WidgetsScreen(nav)
                     Screen.LockScreen -> LockScreenScreen(nav)
+                    Screen.Recitations -> RecitationsScreen(nav)
                     is Screen.WidgetDesign -> WidgetDesignScreen(nav, screen.kind)
                     Screen.MushafSettings -> MushafSettingsScreen(state, prefs, nav)
                     is Screen.PrayerAlert -> PrayerAlertScreen(state, prefs, nav, screen.prayer)

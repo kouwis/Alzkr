@@ -243,6 +243,8 @@ fun MushafScreen(
     // each new verse heard brings the reader back to it, even onto the same page they wandered from
     var followTick by remember { mutableIntStateOf(0) }
     var pickReciter by remember { mutableStateOf(false) }
+    // «تحميل التلاوة» (from «الاستماع»)
+    var downloads by remember { mutableStateOf(false) }
     // «الاستماع»: nothing plays before the reader says what (the verse to start from, and the choice shown first)
     var listen by remember { mutableStateOf<Pair<String, ListenMode>?>(null) }
     var clearPage by remember { mutableStateOf(false) }
@@ -598,8 +600,9 @@ fun MushafScreen(
         )
     }
     listen?.let { (key, mode) ->
-        ListenSheet(q, pageVerses(currentPage), key, mode, onReciter = { pickReciter = true }, onDismiss = { listen = null })
+        ListenSheet(q, pageVerses(currentPage), key, mode, onReciter = { pickReciter = true }, onDismiss = { listen = null }, onDownload = { downloads = true })
     }
+    if (downloads) DownloadSheet(q, currentPage, onReciter = { pickReciter = true }, onDismiss = { downloads = false })
 
     picking?.let { key ->
         val (s, a) = parseKey(key) ?: return@let

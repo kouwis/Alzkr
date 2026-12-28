@@ -168,6 +168,22 @@ fun MushafSettingsScreen(prefs: AppPrefs, store: Prefs, nav: Nav) = AdhkarTheme 
                 )
             }
         }
+        item { Header(t("التلاوة")) }
+        item {
+            Group {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).springClick(role = Role.Button, label = t("التلاوات المحمّلة")) { nav.go(Screen.Recitations) }
+                        .padding(vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(t("التلاوات المحمّلة"), color = c.text, fontSize = 17.sp)
+                        Text(t("للاستماع بدون إنترنت، وحذفها"), color = c.muted, fontSize = 12.sp)
+                    }
+                    Icon(Ic.forward, null, tint = c.muted, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
         item { Header(t("التسميع")) }
         item {
             val ctx = androidx.compose.ui.platform.LocalContext.current

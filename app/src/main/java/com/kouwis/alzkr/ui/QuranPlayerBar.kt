@@ -212,7 +212,7 @@ enum class ListenMode { Verse, Page, Range, Continue }
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ListenSheet(q: QuranData, pageKeys: List<String>, startKey: String, mode0: ListenMode, onReciter: () -> Unit, onDismiss: () -> Unit) {
+fun ListenSheet(q: QuranData, pageKeys: List<String>, startKey: String, mode0: ListenMode, onReciter: () -> Unit, onDismiss: () -> Unit, onDownload: () -> Unit = {}) {
     val c = LocalColors.current
     val context = LocalContext.current
     val saved by QuranAudio.options.collectAsState()
@@ -249,6 +249,8 @@ fun ListenSheet(q: QuranData, pageKeys: List<String>, startKey: String, mode0: L
                 }
                 Text(t("تغيير"), color = c.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
+            // keeping the recitation on the phone, to listen with no internet
+            DownloadRow(q, reciter, onDownload)
 
             // what to listen to
             Card {
