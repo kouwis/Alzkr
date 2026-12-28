@@ -135,6 +135,11 @@ object QuranAudio {
     }
 
     private val locks = java.util.concurrent.ConcurrentHashMap<String, Any>()
+    /** verses no source has for a reciter («folder/s:a»), found while fetching */
+    private val absent = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** a verse no source has in [r]'s voice (a gap in the recordings, not the internet) */
+    fun isMissing(r: Reciter, s: Int, a: Int) = !Reciters.has(r, s) || "${r.folder}/$s:$a" in absent
 
     /**
      * Keeps a verse on the phone: from each source in turn, three tries each; a download cut off goes on
@@ -146,16 +151,20 @@ object QuranAudio {
         val lock = locks.getOrPut(f.path) { Any() }
         synchronized(lock) {
             if (f.exists() && f.length() > 0) return f
+            if (!Reciters.has(r, s)) return null
+            var missingEverywhere = true
             for (u in urls(r, s, a)) {
                 var attempt = 0
                 while (attempt < 3) {
                     val got = download(u, f)
                     if (got == Got.Yes) return f
                     if (got == Got.Missing) break // not on this source: the next one
+                    missingEverywhere = false
                     attempt++
                     if (attempt < 3) Thread.sleep(700L * attempt)
                 }
             }
+            if (missingEverywhere) absent += "${r.folder}/$s:$a"
             return null
         }
     }
@@ -309,6 +318,12 @@ class QuranPlayerService : Service() {
         requestFocus()
         job = scope.launch {
             while (isActive) {
+                // a surah this reciter has no recording of (only Mustafa Ismail's are partial)
+                if (!Reciters.has(reciter, s)) {
+                    val surah = com.kouwis.alzkr.data.Quran.peek()?.surahName(s) ?: ""
+                    QuranAudio.error.value = t("سورة {0} غير متوفرة بصوت {1}. المتوفر: {2}", surah, reciter.name, Reciters.coverage(reciter))
+                    finish(); return@launch
+                }
                 // the basmala before a surah's first verse
                 if (a == 1 && s != 1 && s != 9) {
                     ayahTurn = 1
@@ -357,6 +372,12 @@ class QuranPlayerService : Service() {
             val f = withContext(Dispatchers.IO) { fetch(vs, va) }
             ready = f != null && load(android.net.Uri.fromFile(f), 10_000)
             fromFile = true
+            // a gap in this reciter's recordings: said, and on to the next verse
+            if (!ready && f == null && QuranAudio.isMissing(reciter, vs, va)) {
+                val surah = com.kouwis.alzkr.data.Quran.peek()?.surahName(vs) ?: ""
+                QuranAudio.error.value = t("الآية {0} من {1} غير متوفرة بصوت {2}، فتُتجاوز", ArabicText.num(va), surah, reciter.name)
+                return true
+            }
             if (!ready) {
                 f?.delete()
                 QuranAudio.error.value = t("تعذّر تحميل التلاوة، تأكد من الاتصال بالإنترنت")

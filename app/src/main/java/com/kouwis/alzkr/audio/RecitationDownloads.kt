@@ -44,8 +44,10 @@ data class DownloadProgress(
     val paused: Boolean = false,
     /** no internet: it waits and goes on by itself when it comes back */
     val waiting: Boolean = false,
-    /** verses no source had */
+    /** verses that could not be had (the internet) */
     val failed: Int = 0,
+    /** verses this reciter has no recording of */
+    val missing: Int = 0,
     val finished: Boolean = false,
 ) {
     val fraction get() = if (total == 0) 1f else done.toFloat() / total
@@ -198,13 +200,14 @@ class RecitationDownloadService : Service() {
         foreground(RecitationDownloads.progress.value ?: DownloadProgress(j.reciterId, j.label, 0, j.verses.size, 0))
         work?.cancel()
         work = scope.launch {
-            val todo = j.verses.filter { (s, a) -> !QuranAudio.kept(this@RecitationDownloadService, r, s, a) }
+            val todo = j.verses.filter { (s, a) -> Reciters.has(r, s) && !QuranAudio.kept(this@RecitationDownloadService, r, s, a) }
             val done = AtomicInteger(j.verses.size - todo.size)
             val failed = AtomicInteger(0)
+            val missing = AtomicInteger(0)
             val bytes = AtomicLong(0)
             var waiting = false
             fun publish() {
-                val p = DownloadProgress(j.reciterId, j.label, done.get(), j.verses.size, bytes.get(), waiting = waiting, failed = failed.get())
+                val p = DownloadProgress(j.reciterId, j.label, done.get(), j.verses.size, bytes.get(), waiting = waiting, failed = failed.get(), missing = missing.get())
                 RecitationDownloads.progress.value = p
                 notifyProgress(p)
             }
@@ -223,7 +226,11 @@ class RecitationDownloadService : Service() {
                                 if (online()) { waiting = false; f = QuranAudio.fetch(this@RecitationDownloadService, r, s, a) }
                             }
                             waiting = false
-                            if (f == null) failed.incrementAndGet() else bytes.addAndGet(f.length())
+                            when {
+                                f != null -> bytes.addAndGet(f.length())
+                                QuranAudio.isMissing(r, s, a) -> missing.incrementAndGet()
+                                else -> failed.incrementAndGet()
+                            }
                             done.incrementAndGet()
                             publish()
                         }
@@ -231,7 +238,7 @@ class RecitationDownloadService : Service() {
                 }
             }
             if (!isActive) return@launch
-            val end = DownloadProgress(j.reciterId, j.label, done.get(), j.verses.size, bytes.get(), failed = failed.get(), finished = true)
+            val end = DownloadProgress(j.reciterId, j.label, done.get(), j.verses.size, bytes.get(), failed = failed.get(), missing = missing.get(), finished = true)
             RecitationDownloads.progress.value = end
             RecitationDownloads.job = null
             RecitationDownloads.changes.value++
@@ -319,8 +326,11 @@ class RecitationDownloadService : Service() {
 
     private fun notifyDone(p: DownloadProgress, r: Reciter) {
         channel()
-        val text = if (p.failed > 0) t("تعذّر تحميل {0} آية، أعد التحميل لإكمالها", ArabicText.num(p.failed))
-        else t("تُسمع الآن بدون إنترنت")
+        val text = when {
+            p.failed > 0 -> t("تعذّر تحميل {0} آية، أعد التحميل لإكمالها", ArabicText.num(p.failed))
+            p.missing > 0 -> t("تُسمع الآن بدون إنترنت. {0} آية غير متوفرة بصوت هذا القارئ", ArabicText.num(p.missing))
+            else -> t("تُسمع الآن بدون إنترنت")
+        }
         val n = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(t("اكتمل تحميل {0} · {1}", p.label, r.name))

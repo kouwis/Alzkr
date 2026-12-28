@@ -82,7 +82,7 @@ fun DownloadRow(q: QuranData, reciter: Reciter, onClick: () -> Unit) {
 
 /** «محمّل منه: البقرة · الجزء ٣٠», or how much of the Quran, or nothing yet */
 private fun keptNote(ctx: android.content.Context, q: QuranData, r: Reciter): String {
-    val all = RecitationDownloads.all()
+    val all = RecitationDownloads.all().filter { com.kouwis.alzkr.audio.Reciters.has(r, it.first) }
     val kept = RecitationDownloads.keptOf(ctx, r, all)
     if (kept == 0) return t("لم يُحمّل منه شيء بعد")
     if (kept >= all.size) return t("محمّل منه: القرآن كاملًا")
@@ -128,8 +128,10 @@ fun DownloadSheet(q: QuranData, page: Int, onReciter: () -> Unit, onDismiss: () 
     var pick by remember { mutableStateOf(DlScope.Juz) }
     // how much of each is kept already (counted away from the screen)
     var kept by remember { mutableStateOf<Map<DlScope, Int>>(emptyMap()) }
+    // what this reciter has of each (only Mustafa Ismail's recordings are partial)
+    val avail = remember(reciter.id, page) { scopes.associate { (k, _, v) -> k to v.filter { com.kouwis.alzkr.audio.Reciters.has(reciter, it.first) } } }
     LaunchedEffect(reciter.id, changes, running?.done) {
-        kept = withContext(Dispatchers.IO) { scopes.associate { (k, _, v) -> k to RecitationDownloads.keptOf(ctx, reciter, v) } }
+        kept = withContext(Dispatchers.IO) { scopes.associate { (k, _, _) -> k to RecitationDownloads.keptOf(ctx, reciter, avail[k].orEmpty()) } }
     }
     val free = remember { runCatching { ctx.filesDir.usableSpace }.getOrDefault(0L) }
     val full = RecitationDownloads.fullMb(reciter)
@@ -151,7 +153,8 @@ fun DownloadSheet(q: QuranData, page: Int, onReciter: () -> Unit, onDismiss: () 
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(reciter.name, color = c.text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    Text(reciter.style, color = c.muted, fontSize = 11.sp)
+                    val cov = com.kouwis.alzkr.audio.Reciters.coverage(reciter)
+                    Text(if (cov.isEmpty()) reciter.style else "${reciter.style} · $cov", color = c.muted, fontSize = 11.sp)
                 }
                 Text(t("تغيير"), color = c.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
@@ -160,11 +163,12 @@ fun DownloadSheet(q: QuranData, page: Int, onReciter: () -> Unit, onDismiss: () 
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(t("ماذا تحمّل؟"), color = c.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                for ((k, label, verses) in scopes) {
+                for ((k, label, _) in scopes) {
+                    val verses = avail[k].orEmpty()
                     val on = k == pick
                     val have = kept[k] ?: 0
-                    val whole = have >= verses.size
-                    val size = RecitationDownloads.sizeLabel(full * RecitationDownloads.share(q, verses))
+                    val whole = verses.isNotEmpty() && have >= verses.size
+                    val size = if (verses.isEmpty()) t("غير متوفرة بصوت هذا القارئ") else RecitationDownloads.sizeLabel(full * RecitationDownloads.share(q, verses))
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (on) c.primarySoft else Color.Transparent)
                             .springClick(label = label, pressedScale = 0.99f) { pick = k }.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -192,7 +196,8 @@ fun DownloadSheet(q: QuranData, page: Int, onReciter: () -> Unit, onDismiss: () 
         val active = p != null && !p.finished
         if (!active) {
             val chosen = scopes.first { it.first == pick }
-            val done = (kept[pick] ?: 0) >= chosen.third.size
+            val verses = avail[pick].orEmpty()
+            val done = (kept[pick] ?: 0) >= verses.size
             Text(
                 t("يكمل التحميل في الخلفية، ويظهر في الإشعارات"), color = c.muted, fontSize = 11.5.sp,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -205,7 +210,7 @@ fun DownloadSheet(q: QuranData, page: Int, onReciter: () -> Unit, onDismiss: () 
                     .springClick(label = t("تحميل")) {
                         if (done) return@springClick
                         RecitationDownloads.dismiss()
-                        RecitationDownloads.start(ctx, DownloadJob(reciter.id, chosen.second, chosen.third))
+                        RecitationDownloads.start(ctx, DownloadJob(reciter.id, chosen.second, verses))
                     }
                     .padding(vertical = 12.dp),
             )
@@ -250,6 +255,7 @@ private fun Progress(p: com.kouwis.alzkr.audio.DownloadProgress) {
         }
         Text(
             if (p.finished && p.failed > 0) t("تعذّر تحميل {0} آية، أعد التحميل لإكمالها", num(p.failed))
+            else if (p.finished && p.missing > 0) t("{0} آية غير متوفرة بصوت هذا القارئ", num(p.missing))
             else t("{0} من {1} آية · {2}", num(p.done), num(p.total), "${r.name} · ${r.style}"),
             color = c.muted, fontSize = 11.5.sp, maxLines = 2,
         )
