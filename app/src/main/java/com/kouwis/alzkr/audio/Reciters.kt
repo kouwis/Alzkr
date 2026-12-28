@@ -31,7 +31,7 @@ object Reciters {
         Reciter("tablawi", "محمد محمود الطبلاوي", "مرتل", "Mohammad_al_Tablaway_128kbps", alt = "Mohammad_al_Tablaway_64kbps"),
         Reciter("mustafa_ismail", "مصطفى إسماعيل", "مجود", "Mustafa_Ismail_48kbps", mirror = false),
         Reciter("alafasy", "مشاري راشد العفاسي", "مرتل", "Alafasy_128kbps", alt = "Alafasy_64kbps", qdc = "Alafasy/mp3"),
-        Reciter("ajamy", "أحمد بن علي العجمي", "مرتل", "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net", alt = "Ahmed_ibn_Ali_al-Ajamy_64kbps_QuranExplorer.Com", mirror = false),
+        Reciter("ajamy", "أحمد بن علي العجمي", "مرتل", "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net", mirror = false),
         Reciter("sudais", "عبد الرحمن السديس", "مرتل", "Abdurrahmaan_As-Sudais_192kbps", alt = "Abdurrahmaan_As-Sudais_64kbps", qdc = "Sudais/mp3"),
         Reciter("shuraim", "سعود الشريم", "مرتل", "Saood_ash-Shuraym_128kbps", alt = "Saood_ash-Shuraym_64kbps", qdc = "Shuraym/mp3"),
         Reciter("maher", "ماهر المعيقلي", "مرتل", "MaherAlMuaiqly128kbps", alt = "Maher_AlMuaiqly_64kbps", mirror = false),
