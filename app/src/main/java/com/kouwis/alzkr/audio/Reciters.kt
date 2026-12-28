@@ -44,6 +44,21 @@ object Reciters {
 
     fun byId(id: String?) = all.firstOrNull { it.id == id } ?: all.first()
 
+    /**
+     * Reciters whose recordings on everyayah.com do not cover the whole Quran (checked verse by verse,
+     * scripts/check_reciters.py): the surahs they have. Mustafa Ismail: al-Fatiha, al-Baqara, and
+     * al-Ahqaf to an-Nas (in al-Muddaththir and an-Naba' a few verses are missing too).
+     */
+    private val partial: Map<String, Set<Int>> = mapOf(
+        "mustafa_ismail" to ((1..2) + (46..114)).toSet(),
+    )
+
+    /** whether [r] has surah [s] at all */
+    fun has(r: Reciter, s: Int) = partial[r.id]?.contains(s) ?: true
+
+    /** what a partial reciter has, said for the reader (empty for the others) */
+    fun coverage(r: Reciter): String = if (r.id in partial) com.kouwis.alzkr.data.t("الفاتحة والبقرة، ومن الأحقاف إلى الناس") else ""
+
     private fun sp(context: Context) = context.getSharedPreferences("quran_audio", Context.MODE_PRIVATE)
     fun current(context: Context) = byId(sp(context).getString("reciter", null))
     fun choose(context: Context, id: String) = sp(context).edit().putString("reciter", id).apply()

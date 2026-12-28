@@ -34,6 +34,14 @@ def head(url):
             pass
     return 0, False
 
+# reciters whose recordings are partial (Reciters.partial): only their surahs are checked
+partial = {}
+for rid, rng in re.findall(r'"(\w+)" to \((.*?)\)\.toSet\(\)', src):
+    surahs = set()
+    for a, b in re.findall(r'(\d+)\.\.(\d+)', rng):
+        surahs |= set(range(int(a), int(b) + 1))
+    partial[rid] = surahs
+
 names = ["001001"] + [f"{s:03d}001" for s in range(1, 115)] + [f"{s:03d}{ayahs[s-1]:03d}" for s in range(1, 115)]
 names = sorted(set(n + ".mp3" for n in names))
 
@@ -41,10 +49,11 @@ bad_main = []
 with cf.ThreadPoolExecutor(48) as ex:
     for rid, name, style, folder in reciters:
         line = [f"{rid:18s} {folder}"]
+        mine = [n for n in names if rid not in partial or int(n[:3]) in partial[rid]]
         for sname, pat in SOURCES:
-            res = list(ex.map(lambda n: (n, head(pat.format(f=folder, n=n))), names))
+            res = list(ex.map(lambda n: (n, head(pat.format(f=folder, n=n))), mine))
             fails = [(n, st) for n, (st, ok) in res if not ok]
-            line.append(f"{sname}: {len(names) - len(fails)}/{len(names)}" + (f" missing e.g. {fails[:4]}" if fails else ""))
+            line.append(f"{sname}: {len(mine) - len(fails)}/{len(mine)}" + (f" missing e.g. {fails[:4]}" if fails else ""))
             if sname == "everyayah" and fails:
                 bad_main.append((rid, folder, fails))
         print(" | ".join(line), flush=True)

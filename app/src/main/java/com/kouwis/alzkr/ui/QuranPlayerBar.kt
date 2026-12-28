@@ -183,6 +183,8 @@ fun ReciterPicker(onDismiss: () -> Unit) {
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(styles.first().name, color = if (on) c.primary else c.text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        val cov = Reciters.coverage(styles.first())
+                        if (cov.isNotEmpty()) Text(cov, color = c.muted, fontSize = 11.sp, maxLines = 2)
                         if (styles.size > 1) FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             styles.forEach { r ->
                                 val sel = r.id == current
