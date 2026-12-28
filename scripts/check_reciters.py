@@ -37,6 +37,39 @@ def head(url):
 names = ["001001"] + [f"{s:03d}001" for s in range(1, 115)] + [f"{s:03d}{ayahs[s-1]:03d}" for s in range(1, 115)]
 names = sorted(set(n + ".mp3" for n in names))
 
+# --- why one reciter fails where another plays: the whole answer for verse 1, redirects included ---
+import http.client, urllib.parse
+def chain(url, depth=0):
+    u = urllib.parse.urlsplit(url)
+    conn = (http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection)(u.netloc, timeout=20)
+    conn.request("GET", u.path, headers=UA)
+    r = conn.getresponse()
+    body = r.read(2_000_000)
+    hdr = {k: v for k, v in r.getheaders() if k.lower() in ("content-type", "content-length", "location", "server", "accept-ranges", "content-encoding", "transfer-encoding")}
+    id3 = None
+    if body[:3] == b"ID3":
+        sz = body[6:10]; id3 = (sz[0] << 21) | (sz[1] << 14) | (sz[2] << 7) | sz[3]
+    print(f"  {'  '*depth}{url} -> {r.status} {hdr} read={len(body)} first={body[:16].hex()} id3_size={id3}", flush=True)
+    if r.status in (301, 302, 303, 307, 308) and depth < 4:
+        chain(urllib.parse.urljoin(url, r.getheader("location")), depth + 1)
+print("--- verse files in detail ---")
+for rid, name, style, folder in reciters:
+    if rid in ("shatri", "basit_murattal", "sudais", "alafasy"):
+        for n in ("001001.mp3", "002255.mp3"):
+            for sname, pat in SOURCES:
+                try: chain(pat.format(f=folder, n=n).replace(" ", "%20"))
+                except Exception as e: print("  error", e)
+
+# --- every verse of every reciter on everyayah.com ---
+every = [f"{s:03d}{a:03d}.mp3" for s in range(1, 115) for a in range(1, ayahs[s-1] + 1)]
+print("--- every verse on everyayah.com ---", flush=True)
+with cf.ThreadPoolExecutor(32) as ex:
+    for rid, name, style, folder in reciters:
+        res = list(ex.map(lambda n: (n, head(SOURCES[0][1].format(f=folder, n=n))), every))
+        miss = [n for n, (st, ok) in res if not ok]
+        surahs = sorted(set(int(n[:3]) for n in miss))
+        print(f"{rid:18s} {len(every) - len(miss)}/{len(every)}" + (f"  missing in surahs {surahs[:40]}{'…' if len(surahs) > 40 else ''}" if miss else ""), flush=True)
+
 bad_main = []
 with cf.ThreadPoolExecutor(48) as ex:
     for rid, name, style, folder in reciters:
