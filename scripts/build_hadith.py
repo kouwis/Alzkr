@@ -160,6 +160,27 @@ def main():
             json.dump(ch, f, ensure_ascii=False, separators=(",", ":"))
     size = sum(os.path.getsize(os.path.join(dp, fn)) for dp, _, fns in os.walk(OUT) for fn in fns)
     print(f"wrote {len(items)} hadiths ({unfiled} without a known category) in {len(chunks)} files, {size / 1e6:.1f} MB", flush=True)
+    summary(cats, items, chunks)
+
+
+def summary(cats, items, chunks):
+    """What the build log shows of the content: grades, attributions, the tree's top, one hadith."""
+    from collections import Counter
+    print("grades:", Counter(it["g"] for it in items).most_common(12), flush=True)
+    print("attributions:", Counter(it["a"] for it in items).most_common(12), flush=True)
+    kids = {}
+    for c in cats:
+        kids.setdefault(c["p"], []).append(c)
+    def depth(cid, d=0):
+        return max([depth(k["id"], d + 1) for k in kids.get(cid, [])], default=d)
+    print("tree depth:", depth(0), flush=True)
+    for r in kids.get(0, []):
+        print(" ", r["id"], r["t"], "→", " | ".join(f'{k["id"]} {k["t"]}' for k in kids.get(r["id"], [])), flush=True)
+    d0 = chunks[0][0]
+    print("sample:", json.dumps({"item": items[0], "h": d0["h"][:300], "i": d0["i"][:200], "e_len": len(d0["e"]),
+                                 "b": len(d0["b"]), "w": d0["w"][:2], "r": d0["r"][:200]}, ensure_ascii=False), flush=True)
+    lens = sorted(len(it["t"]) for it in items)
+    print("title lengths: median", lens[len(lens) // 2], "max", lens[-1], flush=True)
 
 
 if __name__ == "__main__":

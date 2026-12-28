@@ -279,6 +279,7 @@ private fun HadithHeader(nav: Nav, title: String, sub: String, above: String = "
 }
 
 /** A category: its sub-categories when it has some (and «all its hadiths»), otherwise its hadiths. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun HadithCategoryScreen(nav: Nav, id: Int, all: Boolean) {
     val c = LocalColors.current
@@ -327,6 +328,7 @@ fun HadithCategoryScreen(nav: Nav, id: Int, all: Boolean) {
 }
 
 /** The hadith itself; opened from a category, the next and previous ones are a swipe away. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun HadithReaderScreen(nav: Nav, id: Int, cat: Int) {
     val c = LocalColors.current
@@ -530,6 +532,7 @@ fun HadithSearchScreen(nav: Nav) {
 }
 
 /** «الأحاديث المحفوظة»: newest first; swipe one aside to remove it. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun HadithSavedScreen(nav: Nav) {
     val c = LocalColors.current
