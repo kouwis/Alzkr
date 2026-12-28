@@ -10,7 +10,6 @@ import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.media.MediaPlayer
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
@@ -208,13 +207,17 @@ object QuranAudio {
         }
     }
 
-    /** An MP3 begins with its tag («ID3») or an MPEG audio frame. */
+    /**
+     * A recording, not a web page sent in its place (an error, a block page): any file whose first
+     * non-blank character is not «<» or «{». The recording's own format is left to the player.
+     */
     private fun isMp3(f: File): Boolean = runCatching {
         f.inputStream().use { i ->
-            val b = ByteArray(3)
-            if (i.read(b) < 3) return false
-            (b[0] == 'I'.code.toByte() && b[1] == 'D'.code.toByte() && b[2] == '3'.code.toByte()) ||
-                ((b[0].toInt() and 0xFF) == 0xFF && (b[1].toInt() and 0xE0) == 0xE0)
+            val b = ByteArray(64)
+            val n = i.read(b)
+            if (n <= 0) return false
+            val first = (0 until n).map { b[it].toInt() and 0xFF }.firstOrNull { it !in listOf(0x20, 0x09, 0x0A, 0x0D, 0xEF, 0xBB, 0xBF) }
+            first != '<'.code && first != '{'.code
         }
     }.getOrDefault(false)
 
@@ -240,7 +243,13 @@ class QuranPlayerService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
-    private var player: MediaPlayer? = null
+    /**
+     * The player: Media3's ExoPlayer, not Android's MediaPlayer. MediaPlayer leaves reading the file to
+     * each phone maker's own code, and on some phones it would not open some reciters' recordings at
+     * all (al-Shatri's, even downloaded) while others played; ExoPlayer reads the file itself, the same
+     * on every phone, and only leaves the sound's decoding to the phone.
+     */
+    private var exo: androidx.media3.exoplayer.ExoPlayer? = null
     private var reciter = Reciters.all.first()
     private var s = 1
     private var a = 1
@@ -280,7 +289,7 @@ class QuranPlayerService : Service() {
             }
             OPTIONS -> {
                 opts = withRange(PlayOptions.load(this))
-                applySpeed(player)
+                applySpeed()
                 publish()
             }
             else -> if (QuranAudio.state.value == null) stopSelf()
@@ -334,67 +343,95 @@ class QuranPlayerService : Service() {
 
     /**
      * Plays one verse to its end; false when it could not be had at all (the playing stops).
-     * A verse already kept plays from the phone. Otherwise it starts at once from the network
-     * (streamed, so a slow line does not wait for the whole file); if streaming fails on this
-     * phone, the file is downloaded and played. The next verses are fetched while it plays.
+     * A verse already kept plays from the phone (a kept file that does not open is fetched again).
+     * Otherwise it starts at once from the network (streamed); if that fails, the file is downloaded
+     * (from either source) and played. The next verses are fetched while it plays.
      */
     private suspend fun playVerse(vs: Int, va: Int): Boolean {
         val kept = QuranAudio.file(this, reciter, vs, va).takeIf { it.exists() && it.length() > 0 }
-        // kept: from the phone, no internet needed. Otherwise streamed from the first source at once
-        var mp = if (kept != null) prepareFile(kept) else prepareStream(QuranAudio.urls(reciter, vs, va).first())
-        if (mp == null) {
-            // streaming did not start: download it (with retries), then play the file
+        var fromFile = kept != null
+        var ready = if (kept != null) load(android.net.Uri.fromFile(kept), 10_000)
+            else load(android.net.Uri.parse(QuranAudio.urls(reciter, vs, va).first()), 15_000)
+        if (!ready) {
+            kept?.delete()
             val f = withContext(Dispatchers.IO) { fetch(vs, va) }
-            mp = f?.let { prepareFile(it) }
-            if (mp == null) {
+            ready = f != null && load(android.net.Uri.fromFile(f), 10_000)
+            fromFile = true
+            if (!ready) {
                 f?.delete()
                 QuranAudio.error.value = t("تعذّر تحميل التلاوة، تأكد من الاتصال بالإنترنت")
                 finish()
                 return false
             }
         }
-        player = mp
         // the next verses are fetched while this one plays (one at a time, never twice the same)
         scope.launch(Dispatchers.IO) { ahead(vs, va) }
         publish(loading = false)
-        applySpeed(mp)
-        if (!paused) mp.start() else runCatching { mp.pause() }
-        suspendCancellableCoroutine { cont ->
-            mp.setOnCompletionListener { if (cont.isActive) cont.resume(Unit) }
-            mp.setOnErrorListener { _, _, _ -> if (cont.isActive) cont.resume(Unit); true }
-            cont.invokeOnCancellation { }
+        val ended = playLoaded()
+        // a stream cut off while playing: the file, from its start
+        if (!ended && !fromFile) {
+            publish(loading = true)
+            val f = withContext(Dispatchers.IO) { fetch(vs, va) }
+            if (f != null && load(android.net.Uri.fromFile(f), 10_000)) { publish(loading = false); playLoaded() }
         }
-        runCatching { mp.release() }
-        if (player === mp) player = null
         return true
     }
 
-    private fun newPlayer() = MediaPlayer().apply {
-        setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+    private fun exo(): androidx.media3.exoplayer.ExoPlayer = exo ?: androidx.media3.exoplayer.ExoPlayer.Builder(this).build().also {
+        it.setAudioAttributes(
+            androidx.media3.common.AudioAttributes.Builder()
+                .setUsage(androidx.media3.common.C.USAGE_MEDIA)
+                .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_SPEECH)
+                .build(),
+            false, // the audio focus is the service's own (requestFocus)
+        )
+        exo = it
     }
 
-    private fun prepareFile(f: File): MediaPlayer? {
-        val mp = newPlayer()
-        val ok = runCatching { mp.setDataSource(f.path); mp.prepare() }.isSuccess
-        if (!ok) { runCatching { mp.release() }; f.delete(); return null }
-        return mp
-    }
-
-    /** Starts buffering [u]; null if it is not ready to play within a while (or fails). */
-    private suspend fun prepareStream(u: String): MediaPlayer? {
-        val mp = newPlayer()
-        player = mp
-        val ready = withTimeoutOrNull(15_000) {
+    /** Opens [uri], ready to play; false if it cannot be opened within [timeoutMs]. */
+    private suspend fun load(uri: android.net.Uri, timeoutMs: Long): Boolean {
+        val p = exo()
+        p.playWhenReady = false
+        p.stop()
+        p.clearMediaItems()
+        p.setMediaItem(androidx.media3.common.MediaItem.fromUri(uri))
+        p.prepare()
+        val ok = withTimeoutOrNull(timeoutMs) {
             suspendCancellableCoroutine<Boolean> { cont ->
-                mp.setOnPreparedListener { if (cont.isActive) cont.resume(true) }
-                mp.setOnErrorListener { _, _, _ -> if (cont.isActive) cont.resume(false); true }
-                val started = runCatching { mp.setDataSource(u); mp.prepareAsync() }.isSuccess
-                if (!started && cont.isActive) cont.resume(false)
+                val l = object : androidx.media3.common.Player.Listener {
+                    override fun onPlaybackStateChanged(state: Int) {
+                        if (state == androidx.media3.common.Player.STATE_READY && cont.isActive) { p.removeListener(this); cont.resume(true) }
+                    }
+                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                        if (cont.isActive) { p.removeListener(this); cont.resume(false) }
+                    }
+                }
+                p.addListener(l)
+                cont.invokeOnCancellation { p.removeListener(l) }
+                if (p.playbackState == androidx.media3.common.Player.STATE_READY && cont.isActive) { p.removeListener(l); cont.resume(true) }
             }
         } ?: false
-        if (!ready) { runCatching { mp.reset(); mp.release() }; if (player === mp) player = null; return null }
-        mp.setOnPreparedListener(null)
-        return mp
+        if (!ok) { p.stop(); p.clearMediaItems() }
+        return ok
+    }
+
+    /** Plays what [load] opened, to its end (true) or until it fails (false). */
+    private suspend fun playLoaded(): Boolean {
+        val p = exo()
+        applySpeed()
+        p.playWhenReady = !paused
+        return suspendCancellableCoroutine { cont ->
+            val l = object : androidx.media3.common.Player.Listener {
+                override fun onPlaybackStateChanged(state: Int) {
+                    if (state == androidx.media3.common.Player.STATE_ENDED && cont.isActive) { p.removeListener(this); cont.resume(true) }
+                }
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    if (cont.isActive) { p.removeListener(this); cont.resume(false) }
+                }
+            }
+            p.addListener(l)
+            cont.invokeOnCancellation { p.removeListener(l) }
+        }
     }
 
     private fun fetch(vs: Int, va: Int): File? = QuranAudio.fetch(this, reciter, vs, va)
@@ -407,27 +444,21 @@ class QuranPlayerService : Service() {
         }
     }
 
-    /** The chosen speed (Android 6 and later), keeping the reciter's pitch. */
-    private fun applySpeed(mp: MediaPlayer?) {
-        if (mp == null || Build.VERSION.SDK_INT < 23) return
-        runCatching {
-            val wasPlaying = mp.isPlaying
-            mp.playbackParams = mp.playbackParams.setSpeed(opts.speed.coerceIn(0.5f, 2f)).setPitch(1f)
-            // setting the speed starts a paused player: keep it as it was
-            if (!wasPlaying && paused) mp.pause()
-        }
+    /** The chosen speed, keeping the reciter's pitch. */
+    private fun applySpeed() {
+        runCatching { exo?.setPlaybackParameters(androidx.media3.common.PlaybackParameters(opts.speed.coerceIn(0.5f, 2f), 1f)) }
     }
 
     private fun pause() {
         paused = true
-        runCatching { player?.pause() }
+        runCatching { exo?.pause() }
         publish()
     }
 
     private fun resume() {
         paused = false
         requestFocus()
-        runCatching { player?.start() }
+        runCatching { exo?.play() }
         publish()
     }
 
@@ -450,9 +481,9 @@ class QuranPlayerService : Service() {
         stopSelf()
     }
 
+    /** Stops what plays (the player itself is kept for the next verse). */
     private fun release() {
-        runCatching { player?.release() }
-        player = null
+        runCatching { exo?.stop(); exo?.clearMediaItems() }
     }
 
     /** Another sound (a call, a video) pauses the recitation. */
@@ -575,6 +606,8 @@ class QuranPlayerService : Service() {
     override fun onDestroy() {
         job?.cancel()
         release()
+        runCatching { exo?.release() }
+        exo = null
         QuranAudio.state.value = null
         session?.run { isActive = false; release() }; session = null
         scope.cancel()

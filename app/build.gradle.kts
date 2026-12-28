@@ -65,4 +65,6 @@ dependencies {
     implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // the Quran player (reads every reciter's files the same on every phone)
+    implementation("androidx.media3:media3-exoplayer:1.4.1")
 }
