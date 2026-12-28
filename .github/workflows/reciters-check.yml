@@ -1,0 +1,19 @@
+name: Reciters check
+
+# Every reciter's recordings answered on both sources (first and last verse of each surah, and
+# the basmala), a few decoded. Runs by hand, and whenever the list of reciters or the player changes.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "app/src/main/java/com/kouwis/alzkr/audio/**"
+      - "scripts/check_reciters.py"
+      - ".github/workflows/reciters-check.yml"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq ffmpeg > /dev/null
+      - run: python3 scripts/check_reciters.py
